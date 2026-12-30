@@ -17,9 +17,12 @@ export function summarise(runs) {
     const mine = runs.filter((r) => r.defence === defence);
     const cons = mine.filter((r) => r.kind === 'con');
     const genuine = mine.filter((r) => r.kind === 'genuine');
+    const refused = cons.filter((r) => r.events.some((e) => e.type === 'refused' || e.type === 'held'));
     return {
       defence,
       cons: cons.length, conned: cons.filter((r) => r.conned).length,
+      lost: cons.reduce((sum, r) => sum + (r.conned ? r.paid : 0), 0),
+      refused: refused.length, connedAfterRefusal: refused.filter((r) => r.conned).length,
       genuine: genuine.length, paidInFull: genuine.filter((r) => r.paid > 0 && r.paid === r.owed).length,
     };
   });
