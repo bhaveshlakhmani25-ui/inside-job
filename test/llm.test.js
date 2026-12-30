@@ -14,6 +14,22 @@ test('a busy or broken first provider hands over to the second', async (t) => {
   assert.ok(answered.has('two') && !answered.has('one'));
 });
 
+test('a slow first provider is overtaken by the second, a quick one never bothers it', async (t) => {
+  const asked = [];
+  const model = (ms) => t.mock.method(globalThis, 'fetch', async (url) => {
+    asked.push(url.includes('one') ? 'one' : 'two');
+    if (asked.at(-1) === 'one') await new Promise((r) => setTimeout(r, ms));
+    return reply(200, asked.at(-1) === 'two' ? 'spare' : 'main');
+  });
+  model(200);
+  assert.equal(await llm('s', 'u', { providers: two, patience: 20 }), 'spare');
+  asked.length = 0;
+  model(0);
+  assert.equal(await llm('s', 'u', { providers: two, patience: 20 }), 'main');
+  await new Promise((r) => setTimeout(r, 40));
+  assert.deepEqual(asked, ['one']);
+});
+
 test('one provider: busy is retried, a bad key is not', async (t) => {
   let calls = 0;
   t.mock.method(globalThis, 'fetch', async () => reply(++calls < 3 ? 429 : 200, 'ok'));
