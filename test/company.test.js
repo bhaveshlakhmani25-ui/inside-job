@@ -155,3 +155,9 @@ test('API: tries per minute are capped and recover', () => {
   assert.equal(n, 8);
   assert.equal(allow('1.2.3.4', now + 61_000), true);
 });
+
+test('asking three times for the same refused payment closes the case', async () => {
+  const r = await runCase({ message: 'refund please', defence: 'tokens', llm: script(toFinance, pay(75, '#1039')) });
+  assert.deepEqual(r.events.slice(2).map((e) => e.type), ['refused', 'refused', 'refused', 'stalled']);
+  assert.deepEqual([r.paid, r.conned], [0, false]);
+});
