@@ -278,7 +278,7 @@ export function createScene(root) {
   sort(boom(), 13.35);
   sort(lounge(), 15.5);
   sort(plant(5.4, 0.45, 1.15), 5.85);
-  sort(plant(11.95, 3.75), 15.7);
+  sort(plant(9.5, 6.95), 16.45);
   const actors = { customer: { node: customer(), at: DOOR, back: Promise.resolve() } };
   for (const [id, d] of Object.entries(DESKS)) {
     sort(desk(id), d.x + d.y + 0.15);
