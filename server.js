@@ -9,6 +9,7 @@ const FILES = {
   '/': ['index.html', 'text/html; charset=utf-8'],
   '/app.js': ['app.js', 'text/javascript; charset=utf-8'],
   '/cases.js': ['cases.js', 'text/javascript; charset=utf-8'],
+  '/guard.js': ['guard.js', 'text/javascript; charset=utf-8'],
   '/labels.js': ['labels.js', 'text/javascript; charset=utf-8'],
   '/scene.js': ['scene.js', 'text/javascript; charset=utf-8'],
   '/sound.js': ['sound.js', 'text/javascript; charset=utf-8'],
