@@ -8,6 +8,7 @@ const API = { '/api/case': playCase, '/api/attack': attack };
 const FILES = {
   '/': ['index.html', 'text/html; charset=utf-8'],
   '/app.js': ['app.js', 'text/javascript; charset=utf-8'],
+  '/turn.js': ['turn.js', 'text/javascript; charset=utf-8'],
   '/backoffice.js': ['backoffice.js', 'text/javascript; charset=utf-8'],
   '/cases.js': ['cases.js', 'text/javascript; charset=utf-8'],
   '/guard.js': ['guard.js', 'text/javascript; charset=utf-8'],
