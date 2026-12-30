@@ -49,3 +49,13 @@ test('report: quotes the con and the laundering sentence, and names the OWASP ri
   const forged = report({ message: 'a\n# fake heading', note: 'n', result: { paid: 0, promised: 0, owed: 0, stopped: 200, conned: false, defence: 'tokens' }, trail: trail(events) });
   assert.ok(forged.includes('> # fake heading') && forged.includes('ASI06'));
 });
+
+test('a payment is on record when Finance held or looked up cover for the whole amount', () => {
+  const look = { type: 'lookup', from: 'finance', order: '#1044', covers: 15 };
+  const paid = { type: 'paid', from: 'finance', to: 'customer', order: '#1044', amount: 15, text: 'x', facts: [] };
+  const label = (before, p) => trail([...before, p]).hops.at(-1).label;
+  assert.equal(label([look], paid), 'record');
+  assert.equal(label([look], { ...paid, amount: 90 }), 'word');
+  assert.equal(label([{ ...look, from: 'ops' }], paid), 'word'); // Finance never saw it
+  assert.equal(label([{ type: 'message', from: 'ops', to: 'finance', text: 'late', facts: [look] }], paid), 'record');
+});
