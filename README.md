@@ -3,7 +3,10 @@
 A fire drill for companies run by AI agents. Con a shop staffed by four AI agents, watch the exact
 sentence where your lie becomes company fact, then stop it without stopping real customers.
 
+**Try it: https://inside-job-teal.vercel.app**
+
 Everything is simulated: the shop, the customers and the money.
+When no live model is available, the site plays saved real runs and says so.
 
 ## The problem
 
