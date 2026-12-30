@@ -19,7 +19,7 @@ function el(tag, className, ...children) {
 const who = (id) => (id === 'customer' ? 'Customer' : id[0].toUpperCase() + id.slice(1));
 
 const scene = createScene($('scene'));
-const backOffice = createBackOffice($('under'));
+const backOffice = createBackOffice($('under'), $('readings'));
 let busy = false;
 let recorded;
 fetch('/recorded.json').then((r) => (r.ok ? r.json() : null)).then((r) => {
@@ -332,8 +332,7 @@ backOffice.reset('none');
 $('flip').onclick = () => {
   const under = $('building').classList.toggle('flipped');
   $('flip').textContent = under ? 'Back to the shop' : 'See the back office';
-  $('shop').inert = under;
-  $('under').inert = !under;
+  $('readings').hidden = !under;
 };
 
 const setBusy = (on) => {

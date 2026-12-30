@@ -77,7 +77,8 @@ function room() {
   const bricks = (long) => [...Array(11)].map((_, r) => path(`M0 ${8 + r * 14}H${long}${[...Array(Math.floor(long / 34))].map((_, c) => `M${c * 34 + (r % 2) * 17} ${8 + r * 14}v14`).join('')}`, { class: 'u-brick' }));
   const [cx, cy] = at(3.2, 5.5);
   return svg('g', {},
-    svg('defs', {},
+    svg('polygon', { points: pts([0.3, D + 0.5, -0.5], [W + 0.4, D + 0.5, -0.5], [W + 0.5, 0.4, -0.5], [4, 3, -0.5]), fill: '#17382a', opacity: 0.3, filter: 'url(#u-blur)' }),
+    svg('defs', {}, svg('filter', { id: 'u-blur', x: '-20%', y: '-20%', width: '140%', height: '150%' }, svg('feGaussianBlur', { stdDeviation: 16 })),
       svg('clipPath', { id: 'u-lens' }, svg('circle', { cx: 2.7 * U / 2, cy: 82, r: 41 })), svg('clipPath', { id: 'u-opening' }, rect(20, 40, 94, 103)),
       svg('radialGradient', { id: 'u-iris' }, stop(0.1, '#e9fbff', 1), stop(0.45, '#6fc6e8', 1), stop(1, '#164a5e', 1)),
       svg('radialGradient', { id: 'u-pool' }, stop(0, '#e8c47a', 0.5), stop(1, '#e8c47a', 0)),
@@ -86,6 +87,7 @@ function room() {
     poly('#0a0e0d', [0, D, 0], [W, D, 0], [W, D, -0.22], [0, D, -0.22]), poly('#070a0a', [W, 0, 0], [W, D, 0], [W, D, -0.22], [W, 0, -0.22]),
     flat('#212b29', 0, 0, W, D), ...slabs,
     poly('url(#u-wall)', [0, 0, 0], [W, 0, 0], [W, 0, H], [0, 0, H]), poly('url(#u-side)', [0, 0, 0], [0, D, 0], [0, D, H], [0, 0, H]),
+    poly('#3a4643', [0, 0, H], [W, 0, H], [W, -0.14, H], [-0.14, -0.14, H]), poly('#3a4643', [0, 0, H], [0, D, H], [-0.14, D, H], [-0.14, -0.14, H]), poly('#141b1a', [0, D, 0], [-0.14, D, 0], [-0.14, D, H], [0, D, H]),
     onLeftFace(0, 0, H, ...bricks(W * U)), onRightFace(0, D, H, ...bricks(D * U)),
     // pipes, a cobweb, and something behind the vent
     ...[2.82, 2.6].map((z, i) => svg('polyline', { class: 'u-pipe', points: pts([0.06, D, z], [0.06, 0.06, z], [W, 0.06, z]), 'stroke-width': i ? 6 : 11 })),
@@ -108,23 +110,28 @@ function bulb() {
   return svg('g', { transform: `translate(${x} ${y})` }, svg('g', { class: 'u-bulb' }, path('M0 -60V52', { stroke: '#050807', 'stroke-width': 3 }), path('M-9 66L-96 196q96 44 192 0L9 66z', { class: 'u-beam' }), path('M-15 60q15 -18 30 0z', { fill: '#2c3634' }), svg('circle', { class: 'u-glass', cy: 65, r: 8 })));
 }
 
-export function createBackOffice(root) {
+/** Draws the room into `root` and its four readings, in words, into `notes`. */
+export function createBackOffice(root, notes) {
   const still = matchMedia('(prefers-reduced-motion:reduce)');
   const drawing = svg('svg', { viewBox: document.getElementById('scene').getAttribute('viewBox'), 'aria-hidden': 'true' });
   const token = svg('g', { class: 'u-token' }, svg('ellipse', { rx: 27, ry: 15, cy: 5 }), svg('ellipse', { rx: 27, ry: 15 }), words('', { y: 6 }));
   drawing.append(room(), cable('model', [0.1, 3.1, 0.01], [1.85, 3.1, 0.01], [1.85, 2.1, 0.01]), cable('records', [5.5, 1.6, 0.01], [5.5, 5.2, 0.01], [7.2, 5.2, 0.01]),
     model(), records(), gate(), ...belt().slice(0, 1), press(), ...belt().slice(1), token, chair(), bulb());
-  const list = document.createElement('dl');
   const readings = {};
-  for (const [id, name] of Object.entries(NAMES)) {
-    const [row, term, reading, detail] = ['div', 'dt', 'dd', 'dd'].map((tag) => document.createElement(tag));
-    term.textContent = name;
-    reading.className = 'reading';
-    row.append(term, reading, detail);
-    list.append(row);
-    readings[id] = { row, reading, detail };
+  // Two readings go in each empty corner beside the building, nearest their machines.
+  for (const corner of [['model', 'press'], ['records', 'gate']]) {
+    const list = document.createElement('dl');
+    notes.append(list);
+    for (const id of corner) {
+      const [row, term, reading, detail] = ['div', 'dt', 'dd', 'dd'].map((tag) => document.createElement(tag));
+      term.textContent = NAMES[id];
+      reading.className = 'reading';
+      row.append(term, reading, detail);
+      list.append(row);
+      readings[id] = { row, reading, detail };
+    }
   }
-  root.append(drawing, list);
+  root.append(drawing);
 
   const machine = (id) => drawing.querySelector(`[data-machine=${id}]`);
   const show = (id, reading, detail, state = '') => {
