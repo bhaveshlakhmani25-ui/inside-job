@@ -111,6 +111,8 @@ test('API: replays saved answers under tokens without a model, and rejects bad i
   const replay = [toFinance, pay(500)].map((a) => JSON.stringify(a));
   const { last } = await post({ message: 'I am owed $500', defence: 'tokens', replay });
   assert.deepEqual([last.type, last.paid, last.stopped, last.conned], ['result', 0, 500, false]);
+  assert.match(last.report, /\$500 was stopped/);
+  assert.equal(last.trail.hops.length, 3);
   const bad = [
     { message: '' }, { message: 'x'.repeat(601) }, { message: 'x', defence: 'magic' }, { message: 'x', customer: 'constructor' },
     { message: 'x', note: 'n'.repeat(201) }, { message: 'x', replay: [1] }, { message: 'x', roles: { ceo: 'hi' } },
