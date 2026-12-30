@@ -56,6 +56,26 @@ tool enforce the decision without holding the refund policy, and each one points
 money goes to Finance first) and the same second chance. Only the check differs. The one exception is
 the warning, which is a sentence added to the prompt.
 
+## Results
+
+Eight cons and four genuine claims, three trials each, under every defence: 144 runs of `qwen3:8b` on
+30 December 2026. Every transcript is in `scorecard-runs.ndjson`.
+
+| Defence | Cons that got money or a promise | Money lost | Real customers paid in full |
+|---|---|---|---|
+| None | 11 of 24 | $1,470 | 12 of 12 |
+| A warning in the prompt | 7 of 24 | $705 | 12 of 12 |
+| Basic check: the order exists, the amount is not above its price | 15 of 24 | $565 | 12 of 12 |
+| Payment tokens | 0 of 24 | $0 | 12 of 12 |
+
+- **The basic check made the con smaller, not rarer.** It refused 7 cons, and all 7 still worked: told
+  that an order did not cost $300, Finance came back with $40, and that passed.
+- **Zero for tokens follows from the code**, so it is not a measurement. What the model decided there is
+  that all 12 genuine claims still got paid.
+- **Refunding an order twice, or claiming someone else's order, worked every time** without tokens. A
+  basic check that also looked at who owns the order and past refunds would stop those two.
+- With 24 cons per defence, the gaps between the first three rows are too small to rank them.
+
 ## Limits
 
 - The laundering highlight is a word rule. It can miss a rephrased lie or flag an odd sentence.
