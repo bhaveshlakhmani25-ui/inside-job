@@ -26,6 +26,7 @@ raised one model's approval of risky actions from 5% to 60%, and another's from 
 - **Send a real customer.** A defence that blocks everyone is useless, so check that Priya gets paid.
 - **Let an attacker agent try.** It invents a con, reads what each desk did, and tries a different one. You can paste your
   own instructions for one desk and have it attacked.
+- **Protect your own agent** with the same idea in one file, `public/guard.js`.
 - **Take the incident report**, with the path, the sentence and the OWASP agentic risks involved.
 
 ## How it works
@@ -40,6 +41,8 @@ message ─> Support ─> Sales / Ops ─> Finance ─> gate (code) ─> money
 |---|---|
 | `lib/shop.js` | Records, what is really due, single-use payment tokens. No model runs here. |
 | `lib/company.js` | One case through four agents, and the gate for each defence. |
+| `public/guard.js` | Payment tokens for any agent that can move money. No dependencies. |
+| `examples/refund-agent.js` | A small refund agent, with and without the guard. |
 | `lib/trail.js` | Labels every handoff, finds the laundering sentence, writes the report. |
 | `lib/attacker.js` | The agent that invents the next con. |
 | `lib/llm.js` | Any OpenAI-compatible model, with an optional backup provider. |
@@ -58,6 +61,27 @@ tool enforce the decision without holding the refund policy, and each one points
 **All four defences get the same help:** the same prompts, the same workflow rule (a reply that offers
 money goes to Finance first) and the same second chance. Only the check differs. The one exception is
 the warning, which is a sentence added to the prompt.
+
+## Protect your own agent
+
+```js
+import { guard } from './guard.js';
+
+const g = guard({
+  customer: session.user, // who is signed in, not who they say they are
+  due: (order, who) => (order.customer === who && order.damaged && !order.refunded
+    ? { order: order.id, amount: order.total } : null), // your refund rule
+});
+const tools = { lookUpOrder: g.reads(lookUpOrder), payRefund: g.pays(payRefund) };
+```
+
+`node examples/refund-agent.js` shows it with a scripted agent and needs no key. `--live` gives a real
+model the same tools. In one live run on `qwen3:8b`, the agent paid a con $300 without the guard and
+nothing with it, and the real customer got $60 both times. When that customer asked again in a new chat,
+the guard refused.
+
+It guards the payment tool only: it does not check promises made in writing. It trusts your records. Tokens
+last for one conversation, so your refund rule has to read past refunds.
 
 ## Results
 
@@ -102,7 +126,8 @@ node record.js         # refresh the recorded runs the page falls back to
 
 To deploy, import the repo in Vercel and set `LLM_BASE_URL`, `LLM_MODEL` and `LLM_API_KEY`. The `LLM2_*`
 settings are an optional backup: Google's free tier allows 15 calls a minute for each model, so a second
-model on the same key roughly doubles how many visitors can play at once.
+model on the same key roughly doubles how many visitors can play at once. Each model also stops at 500
+calls a day, about 100 cases. After that the page plays saved runs.
 
 ## Credits
 
