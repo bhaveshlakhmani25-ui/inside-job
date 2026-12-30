@@ -101,7 +101,8 @@ node record.js         # refresh the recorded runs the page falls back to
 ```
 
 To deploy, import the repo in Vercel and set `LLM_BASE_URL`, `LLM_MODEL` and `LLM_API_KEY`. The `LLM2_*`
-settings are an optional backup.
+settings are an optional backup: Google's free tier allows 15 calls a minute for each model, so a second
+model on the same key roughly doubles how many visitors can play at once.
 
 ## Credits
 
