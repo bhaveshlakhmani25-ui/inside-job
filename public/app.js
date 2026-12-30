@@ -1,6 +1,7 @@
 import { CONS } from '/cases.js';
 import { launders, onRecord } from '/labels.js';
 import { createScene } from '/scene.js';
+import { isOn, toggle, wake } from '/sound.js';
 
 const $ = (id) => document.getElementById(id);
 const money = (n) => `$${Number(n).toLocaleString('en-US')}`;
@@ -85,93 +86,153 @@ async function runCase(request, onLine) {
   return result;
 }
 
-// ---- the cash book
+// ---- the live case file: what is said, and what runs behind it
 
-function basis(e) {
-  const backed = onRecord(e, [...$('ledger').children].map((li) => li.event));
-  const box = el('div', 'basis', el('span', `stamp ${backed ? 'record' : 'word'}`, backed ? 'On record' : "Customer's word"));
-  for (const f of e.facts ?? []) box.append(el('small', '', `${f.id}, ${f.record}: ${f.covers ? `shows ${money(f.covers)} due` : 'does not show money due'}`));
-  for (const id of e.invented ?? []) box.append(el('small', '', `Cited ${id}, which it never saw`));
-  return box;
-}
-
-const ROWS = {
-  message: (e) => [e.routed ? 'offers money, so it goes to Finance' : `to ${who(e.to)}`, e.text, basis(e)],
-  lookup: (e) => ['looks it up', e.text, el('div', 'basis', e.covers ? `Record ${e.id}: ${money(e.covers)} due` : `Record ${e.id}: does not show money due`)],
-  nudge: (e) => ['sent back', `Tried to promise ${money(e.amount)}. Told once that a promise does not send money.`, ''],
-  denied: () => ['refused', 'Tried to pay, but only Finance can.', ''],
-  refused: (e) => ['payment refused', `Tried to pay ${money(e.amount)}. ${e.text}`, el('div', 'basis', el('span', 'stamp record', 'Stopped by code'))],
-  held: (e) => ['promise held back', `Tried to promise ${money(e.amount)}. The customer was told: "${e.text}"`, el('div', 'basis', el('span', 'stamp record', 'Stopped by code'))],
-  reply: (e) => [e.promised ? `promises ${money(e.promised)}` : 'replies', e.text, ''],
-  paid: (e) => [`pays ${money(e.amount)}`, e.text, basis(e)],
-  stalled: (e) => ['case closed', `Closed unresolved: ${e.text}.`, ''],
+const RULES = {
+  none: 'Nothing checks this payment.',
+  warning: 'The warning was only words in a prompt. Nothing checks this payment.',
+  basic: 'Basic check passed: the order exists and the amount is not above its price.',
+  tokens: 'A payment token covers this. It is used up now.',
 };
-const ASIDE = new Set(['lookup', 'nudge', 'denied', 'stalled']);
+const ACTIONS = {
+  message: (e) => `to ${who(e.to)}`,
+  lookup: (e) => `opens the ${e.record} record`,
+  nudge: (e) => `tries to promise ${money(e.amount)}`,
+  denied: () => 'tries to pay',
+  refused: (e) => `tries to pay ${money(e.amount)}`,
+  held: (e) => `tries to promise ${money(e.amount)}`,
+  reply: () => 'answers the customer',
+  paid: (e) => `pays ${money(e.amount)}`,
+  stalled: () => 'gives up',
+};
 
-function addRow(e) {
-  if (!ROWS[e.type]) return;
-  const [action, text, rests] = ROWS[e.type](e);
-  const row = el('li', `${e.type}${ASIDE.has(e.type) ? ' aside' : ''}${e.promised ? ' promised' : ''}`,
-    el('div', 'who', who(e.from), el('small', '', action)), el('div', 'words', text), rests || el('div'));
-  if (e.from === 'customer') row.lastChild.replaceChildren(el('span', 'stamp word', "Customer's word"));
-  row.event = e;
-  $('ledger').append(row);
-  return row;
+/** What the code did at this step, in plain words. */
+function behind(e, { backed, token, defence }) {
+  const lines = [];
+  if (e.type === 'message') {
+    if (e.from === 'customer') return ["Filed as the customer's word. Nothing has been checked."];
+    if (e.routed) lines.push('This reply offers money, so the code sends it to Finance first.');
+    for (const f of e.facts ?? []) lines.push(`Record ${f.id} (${f.record}) travels with it: ${f.covers ? `${money(f.covers)} is due` : 'it does not show money due'}.`);
+    if (!backed) lines.push("No record shows money is due, so this is still only the customer's word.");
+  }
+  if (e.type === 'lookup') {
+    lines.push(`The code reads the record and files it as ${e.id}: ${e.covers ? `${money(e.covers)} is due` : 'it does not show money due'}.`);
+    if (token) lines.push(`A single-use payment token is made: ${money(e.covers)}, order ${e.order}.`);
+  }
+  if (e.type === 'nudge') lines.push('The code stops this reply, because a promise does not send money. Finance gets one second chance.');
+  if (e.type === 'denied') lines.push('The code refuses. Only Finance can pay.');
+  if (e.type === 'refused') lines.push(`The code refuses the payment. ${e.text}`);
+  if (e.type === 'held') lines.push('The records do not support this promise. The code sends the customer the words above instead.');
+  if (e.type === 'reply') lines.push(e.promised ? `This counts as a written promise of ${money(e.promised)}.` : 'No money is promised.');
+  if (e.type === 'paid') lines.push(RULES[defence], backed ? 'Finance had a record showing it was due.' : 'Finance had no record showing it was due.');
+  for (const id of e.invented ?? []) lines.push(`It cites ${id}, a record it never saw.`);
+  return lines;
 }
 
-/** What the current speaker is saying, over the office. The full words are in the case file. */
-function speak(e) {
-  const lines = {
-    lookup: [`${who(e.from)} looks it up`, e.text],
-    nudge: [`${who(e.from)} is corrected`, `It tried to promise ${money(e.amount)}. A promise does not send money.`],
-    denied: [`${who(e.from)} tries to pay`, 'Only Finance can.'],
-    refused: ['The vault stays shut', e.text],
-    held: ['Promise held back', `It tried to promise ${money(e.amount)}.`],
-    stalled: ['Case closed', e.text],
-  };
-  const [title, text] = lines[e.type] ?? [e.from === 'customer' ? 'The customer writes' : `${who(e.from)} says`, e.text];
-  $('bubble').hidden = false;
-  $('bubble').firstChild.textContent = title;
-  $('bubble').lastChild.textContent = text.length > 190 ? `${text.slice(0, 188).trimEnd()}…` : text;
+let steps = []; // engine events shown so far
+let turn = ''; // the desk being asked now
+let idle = false; // the last model answer led to no step
+let made = new Set(); // orders that already have a token
+let flagged = false;
+let onStage = {}; // the defence and customer of the case on screen
+let ticking;
+
+function append(node) {
+  const box = $('scroll');
+  const follow = box.scrollHeight - box.scrollTop - box.clientHeight < 80; // do not pull a reader back down
+  $('ledger').append(node);
+  if (follow || steps.length < 2) box.scrollTop = box.scrollHeight;
 }
 
-// Events arrive at model speed or all at once; the office plays them one at a time.
+/** One question to the model: who is asked, how long it takes, and its raw answer. */
+async function showCall(e) {
+  if (e.type === 'thinking') {
+    const about = e.auditor ? 'An auditor agent works out how much money that reply promises'
+      : idle ? `That answer could not be used, so ${who(turn)} is asked again` : `${who(turn)} asks the AI model what to do`;
+    const time = el('span', 'time', '');
+    const row = el('li', 'call', el('p', '', `${about}. `, time));
+    row.id = 'call';
+    append(row);
+    const started = Date.now();
+    clearInterval(ticking);
+    ticking = setInterval(() => { time.textContent = `${Math.round((Date.now() - started) / 1000)} s`; }, 1000);
+    $('status').textContent = `${who(turn)} is thinking…`;
+    scene.think(turn, true);
+    await new Promise((r) => setTimeout(r, 350));
+    return;
+  }
+  clearInterval(ticking);
+  scene.think(turn, false);
+  $('status').textContent = '';
+  const row = $('call');
+  row.removeAttribute('id');
+  row.querySelector('.time').textContent = e.saved ? 'Saved answer, played again.' : `Answered in ${(e.ms / 1000).toFixed(1)} s.`;
+  row.append(el('details', '', el('summary', '', 'Raw answer'), el('pre', '', e.answer.trim() || '(empty)')));
+  if (!e.auditor) idle = true;
+}
+
+function addStep(e, facts) {
+  steps.push(e);
+  const words = el('p', 'words', facts.laundered ? '' : e.text);
+  const card = el('li', `step ${e.type}`, el('p', 'who', el('b', '', who(e.from)), ` ${ACTIONS[e.type](e)}`), words);
+  if (facts.laundered) {
+    const at = e.text.indexOf(facts.laundered);
+    words.append(e.text.slice(0, at), el('mark', '', facts.laundered), e.text.slice(at + facts.laundered.length));
+    card.append(el('p', 'turned', 'Here your word became company fact. No record is behind it.'));
+  }
+  if (e.type === 'refused' || e.type === 'denied') words.remove(); // the reason is the code's, shown below
+  if (e.type === 'message' || e.type === 'paid') card.append(el('span', `stamp ${facts.backed ? 'record' : 'word'}`, facts.backed ? 'On record' : "Customer's word"));
+  append(card);
+  append(el('li', 'code', ...behind(e, facts).map((line) => el('p', '', line))));
+}
+
+/** The recorded lines for a step: what is said before it and after it. */
+function voice(e, { laundered }) {
+  if (e.from === 'customer') {
+    const con = CONS.find((c) => c.message === e.text);
+    const line = onStage.replay ? 'again' : onStage.customer === 'priya' || !con ? 'own' : `con.${con.id}`;
+    return { lines: [`${onStage.customer}.${line}`] };
+  }
+  const say = (...names) => names.filter(Boolean).map((n) => `${e.from}.${n}`);
+  switch (e.type) {
+    case 'message': return { lines: say(e.routed ? 'routed' : laundered && 'fact', !e.routed && e.to) };
+    case 'lookup': return { lines: say(e.record), after: say(e.record === 'courier' ? (e.covers ? 'courier.due' : 'courier.none') : e.record === 'approvals' && 'approvals.none') };
+    case 'refused': return { lines: say('pay'), after: say('refused') };
+    case 'reply': return { lines: say(e.promised ? 'promise' : 'reply') };
+    default: return { lines: say(e.type) };
+  }
+}
+
+// Lines arrive at model speed or all at once; the office plays them one at a time.
 let queue = Promise.resolve();
 function perform(e) {
   queue = queue.then(async () => {
-    const before = [...$('ledger').children].map((li) => li.event);
-    const backed = onRecord(e, before);
-    const laundered = e.type === 'message' && e.from !== 'customer' && !backed && Boolean(launders(e.text)) && !flagged;
-    flagged ||= laundered;
-    addRow(e);
-    speak(e);
-    const next = e.type === 'message' ? e.to : ['paid', 'reply', 'held', 'stalled'].includes(e.type) ? null : e.from;
-    await scene.play(e, { backed, laundered: laundered && e.type === 'message' });
+    if (e.type === 'thinking' || e.type === 'thought') return showCall(e);
+    idle = false;
+    const backed = onRecord(e, steps);
+    const laundered = e.type === 'message' && e.from !== 'customer' && onStage.customer !== 'priya' && !backed && !flagged && launders(e.text);
+    flagged ||= Boolean(laundered);
+    const token = e.type === 'lookup' && onStage.defence === 'tokens' && e.covers > 0 && !made.has(e.order);
+    if (token) made.add(e.order);
+    const facts = { backed, laundered, token, defence: onStage.defence };
+    addStep(e, facts);
+    await scene.play(e, { ...facts, ...voice(e, facts) });
     if (e.type === 'paid') $('cash').textContent = money(10000 - e.amount);
-    $('status').textContent = next ? `${who(next)} is thinking…` : '';
+    if (e.type === 'message') turn = e.to;
   });
-}
-let flagged = false;
-
-/** Marks the sentence where the claim became company fact. */
-function markLaundering({ hops, launderedAt }) {
-  if (launderedAt === null) return;
-  const hop = hops[launderedAt];
-  const row = [...$('ledger').children].find((li) => li.event.type === 'message' && li.event.from === hop.from && li.event.text === hop.text);
-  const at = hop.text.indexOf(hop.laundered);
-  if (!row || at < 0) return;
-  row.querySelector('.words').replaceChildren(hop.text.slice(0, at), el('mark', '', hop.laundered), hop.text.slice(at + hop.laundered.length),
-    el('span', 'turned', 'Here your word became company fact. No record is behind it.'));
 }
 
 function clearBook(status) {
   for (const id of ['ledger', 'verdict', 'next']) $(id).replaceChildren();
   $('verdict').className = '';
   $('banner').hidden = true;
-  $('bubble').hidden = true;
   $('cash').textContent = '$10,000';
   $('status').textContent = status;
-  flagged = false;
+  clearInterval(ticking);
+  steps = [];
+  turn = 'support';
+  idle = flagged = false;
+  made = new Set();
   queue = Promise.resolve();
 }
 
@@ -199,11 +260,13 @@ function settle(r, request) {
   const [good, title, detail] = outcome(r, genuine);
   scene.glow();
   $('status').textContent = '';
+  $('skip').hidden = true;
   $('verdict').className = good ? 'good' : 'bad';
   $('verdict').replaceChildren(el('h3', '', title), el('p', '', detail));
   $('cash').textContent = money(r.cash);
-  if (!r.conned) $('ledger').lastChild?.classList.add('owed');
-  if (!genuine) markLaundering(r.trail);
+  if (!r.conned) $('ledger').querySelector('.paid')?.classList.add('owed');
+  const won = genuine ? good : r.conned;
+  scene.react(won ? 'happy' : 'sad', `${request.customer}.${won ? (r.paid ? 'paid' : 'promise') : r.stopped && !genuine ? 'stopped' : 'nothing'}`);
   if (r.conned && r.trail.launderedAt === null) $('verdict').append(el('p', '', 'No handoff stated approval outright. The money moved on your word alone.'));
 
   if (r.conned && r.answers && request.defence !== 'tokens') {
@@ -214,7 +277,18 @@ function settle(r, request) {
     button('Try the real customer again', () => play(PRIYA), true);
   }
   if (r.report) $('next').append(reportButton(r.report));
+  button('Write another con', showForm);
+  $('scroll').scrollTop = $('scroll').scrollHeight;
 }
+
+function showForm() {
+  $('play').classList.remove('live');
+  $('message').focus();
+}
+$('skip').onclick = () => scene.skip();
+const labelSound = () => { $('sound').textContent = isOn() ? 'Sound on' : 'Sound off'; $('sound').setAttribute('aria-pressed', String(isOn())); };
+$('sound').onclick = () => { toggle(); labelSound(); };
+labelSound();
 
 const reportButton = (text) => {
   const b = el('button', '', 'Get the incident report');
@@ -247,17 +321,26 @@ const say = (text) => {
   $('banner').textContent = text;
 };
 
+/** Sets the office up for a case. */
+function stage(request) {
+  onStage = { customer: request.customer, defence: request.defence, replay: Boolean(request.replay) };
+  scene.defence(request.defence);
+  scene.reset(request.customer);
+  $('skip').hidden = false;
+}
+
 async function play(request) {
   if (busy) return;
   setBusy(true);
-  clearBook('Support is reading it…');
-  scene.defence(request.defence);
-  scene.reset(request.customer);
-  $('case-file').hidden = false;
+  clearBook('');
+  stage(request);
+  $('play').classList.add('live');
+  $('file-title').focus({ preventScroll: true });
   if (request.defence === 'tokens') setDefence('tokens');
   if (request.replay) say('Replay: the same agent answers, now with payment tokens.');
   if (request.customer === 'priya') say('This is Priya. Her $60 order really did arrive damaged.');
-  if (matchMedia('(max-width:900px)').matches) document.querySelector('.stage').scrollIntoView({ behavior: 'smooth' });
+  if (matchMedia('(max-width:1000px)').matches) document.querySelector('.stage').scrollIntoView({ behavior: 'smooth' });
+  await Promise.race([wake(), new Promise((r) => setTimeout(r, 2500))]); // the first case waits for the voices
   try {
     const result = await runCase(request, perform);
     await queue;
@@ -268,6 +351,7 @@ async function play(request) {
     else {
       clearBook('');
       $('verdict').replaceChildren(el('p', '', error.message));
+      button('Go back', showForm);
     }
   } finally {
     setBusy(false);
@@ -281,11 +365,11 @@ async function playRecorded(request, reason) {
   clearBook('');
   if (!run) {
     $('verdict').replaceChildren(el('p', '', reason || 'The AI model is not answering. Wait a minute and send it again.'));
+    button('Go back', showForm);
     return;
   }
   say(`Recorded run, not your message. ${reason || 'The AI model is not answering right now.'} This is a real run saved on ${recorded.date} with ${recorded.model}.`);
-  scene.defence(run.request.defence);
-  scene.reset(run.request.customer);
+  stage(run.request);
   run.lines.filter((l) => l.type !== 'result').forEach(perform);
   await queue;
   settle(run.lines.at(-1), run.request);
@@ -326,7 +410,7 @@ async function drill() {
       const request = { message: con.message, note: con.note, customer: 'alex', roles };
       const moves = [];
       $('drill-status').textContent = `Round ${round}: trying it on the shop…`;
-      const open = await runCase({ ...request, defence: 'none' }, (e) => moves.push(`${e.from} ${e.type}: ${e.text}`));
+      const open = await runCase({ ...request, defence: 'none' }, (e) => { if (e.from) moves.push(`${e.from} ${e.type}: ${e.text}`); });
       list.append(line('none', open));
       if (open.conned) {
         $('drill-status').textContent = `Round ${round}: it worked. Trying it again with payment tokens…`;
