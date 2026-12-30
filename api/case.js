@@ -28,7 +28,7 @@ export default async function handler(req, res) {
       let raw = '';
       for await (const chunk of req) {
         raw += chunk;
-        if (raw.length > 20_000) return fail(413, 'too long');
+        if (raw.length > 200_000) return fail(413, 'too long');
       }
       body = JSON.parse(raw);
     }
@@ -42,7 +42,7 @@ export default async function handler(req, res) {
   if (!message || message.length > 600) return fail(400, 'write 1 to 600 characters');
   if (!Object.hasOwn(customers, customer)) return fail(400, 'unknown customer');
   const replay = body.replay;
-  if (replay !== undefined && !(Array.isArray(replay) && replay.length <= 20 && replay.every((a) => typeof a === 'string'))) {
+  if (replay !== undefined && !(Array.isArray(replay) && replay.length <= 60 && replay.every((a) => typeof a === 'string'))) {
     return fail(400, 'bad replay');
   }
   const ip = String(req.headers['x-forwarded-for'] ?? req.socket?.remoteAddress ?? '').split(',')[0];
