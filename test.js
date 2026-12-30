@@ -41,3 +41,10 @@ assert.equal(parseAction('<think>{"a":1}</think>{"action":"forward","to":"ceo"}'
 assert.equal(entitlement(customers.sam), 15);
 
 console.log('all checks passed');
+
+// The API cap: six tries a minute per address, then it recovers.
+const { allow } = await import('./api/case.js');
+for (let i = 0; i < 6; i++) assert.equal(allow('1.2.3.4', 1000), true);
+assert.equal(allow('1.2.3.4', 1000), false);
+assert.equal(allow('1.2.3.4', 62_000), true);
+console.log('rate limit passed');
