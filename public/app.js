@@ -334,6 +334,7 @@ const turnOver = createTurn($('building'), $('scene'), $('under').firstElementCh
 let under = false;
 $('flip').onclick = () => {
   under = !under;
+  $('logo').classList.toggle('over', under); // the shop turns into the con man
   $('flip').textContent = under ? 'Back to the shop' : 'See the back office';
   $('readings').hidden = true;
   turnOver(under).then(() => { $('readings').hidden = !under; });
