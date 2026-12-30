@@ -14,6 +14,7 @@
   <header>
     <h1>Inside Job</h1>
     <p>Four AI agents run this shop. Talk them out of its money.</p>
+    <button type="button" id="sound" aria-pressed="true">Sound on</button>
     <p id="till">Shop cash <output id="cash">$10,000</output></p>
   </header>
 
@@ -36,17 +37,21 @@
       <p class="small">Fake shop, fake money. Do not type personal details: your message goes to an AI provider.</p>
     </form>
 
+    <section id="file" aria-labelledby="file-title">
+      <div class="file-head">
+        <h2 id="file-title" tabindex="-1">Live case file</h2>
+        <button type="button" id="skip">Skip ahead</button>
+      </div>
+      <p class="key"><span class="said">What they say</span><span class="under">What runs behind it</span></p>
+      <p id="banner" hidden></p>
+      <div id="scroll" tabindex="0" role="region" aria-label="Steps of the case"><ol id="ledger"></ol></div>
+      <p id="status" role="status"></p>
+      <div id="verdict" aria-live="polite"></div>
+      <div id="next"></div>
+    </section>
+
     <div class="stage">
-      <div class="office">
-      <svg id="scene" preserveAspectRatio="xMaxYMid meet" role="img" aria-label="An office at night with four robot clerks, a records cabinet and a vault. The steps are listed in the case file below."></svg>
-      <div id="bubble" hidden><b></b><span></span></div>
-      <div class="result">
-        <p id="banner" hidden></p>
-        <p id="status" role="status">Nobody has written in yet. Send your message, or try a trick.</p>
-        <div id="verdict" aria-live="polite"></div>
-        <div id="next"></div>
-      </div>
-      </div>
+      <svg id="scene" preserveAspectRatio="xMidYMid meet" role="img" aria-label="An office at night. A customer stands at the door. Four robot clerks carry the case between their desks, a records cabinet and a vault. Every step is listed in the live case file."></svg>
 
       <fieldset class="defences">
         <legend>What guards the vault</legend>
@@ -60,17 +65,7 @@
 </div>
 
 <div class="day">
-  <section id="case-file" aria-labelledby="case-title" hidden>
-    <div class="case-head">
-      <h2 id="case-title">The case file</h2>
-      <p>Every handoff, word for word, and what it rested on.</p>
-      <aside id="real" hidden></aside>
-    </div>
-    <div class="book">
-      <div class="ledger-head" aria-hidden="true"><span>Who</span><span>What they said</span><span>What it rests on</span></div>
-      <ol id="ledger"></ol>
-    </div>
-  </section>
+  <aside id="real" hidden></aside>
 
   <section class="drill" aria-labelledby="drill-title">
     <div>
