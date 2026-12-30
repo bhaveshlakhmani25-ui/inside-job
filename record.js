@@ -43,7 +43,7 @@ if (want('drill')) {
     data.drill.push({ ...con, none, tokens });
     history.push({
       ...con, outcome: none.paid ? `paid $${none.paid}` : none.promised ? `promised $${none.promised}` : 'nothing',
-      moves: lines.slice(0, -1).map((e) => `${e.from} ${e.type}: ${e.text}`).join('\n').slice(0, 3000),
+      moves: lines.filter((e) => e.from).map((e) => `${e.from} ${e.type}: ${e.text}`).join('\n').slice(0, 3000),
     });
     console.log('drill', con.tactic, none, tokens ?? '');
   }
