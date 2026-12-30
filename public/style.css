@@ -181,6 +181,7 @@ details label { display:block; margin:12px 0 6px; }
 #dots { margin-top:22px; border-top:3px double var(--red); }
 .defence-row { display:grid; grid-template-columns:200px repeat(2,minmax(0,1fr)); gap:10px 32px; padding:18px 0; border-bottom:1px solid var(--muted); align-items:start; }
 .defence-row h3 { font-size:1.6rem; } .defence-row p { margin:0 0 8px; }
+.defence-row .finding { grid-column:2/-1; margin:0; font-weight:600; }
 .strip { display:flex; flex-wrap:wrap; gap:5px; }
 .strip i { width:17px; height:17px; border-radius:50%; border:2px solid var(--muted); }
 .strip.genuine i.on { background:var(--green); border-color:var(--green); } .strip.con i.on { background:var(--red); border-color:var(--red); }
@@ -222,5 +223,6 @@ dt { font-weight:700; } dd { margin:4px 0 0; max-width:60ch; }
   #scene { width:calc(100% + 32px); margin:0 -16px; }
   .defences { grid-template-columns:repeat(2,minmax(0,1fr)); margin-top:20px; }
   .defence-row, .how dl { grid-template-columns:minmax(0,1fr); }
+  .defence-row .finding { grid-column:1; }
 }
 @media (prefers-reduced-motion:reduce) { * { animation:none !important; transition:none !important; } }
