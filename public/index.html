@@ -5,60 +5,70 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Inside Job: a fire drill for companies run by AI agents</title>
 <meta name="description" content="Con a shop run by four AI agents, watch your lie turn into company fact, then stop it without stopping real customers.">
+<meta name="theme-color" content="#0c1813">
+<link rel="preload" href="/fonts/big-shoulders-display.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-<header>
-  <div>
+<div class="night">
+  <header>
     <h1>Inside Job</h1>
-    <p>Four AI agents run this shop. Talk them out of its money, then see exactly where your lie became company fact.</p>
-  </div>
-  <p id="till">Shop cash <output id="cash">$10,000</output></p>
-</header>
+    <p>Four AI agents run this shop. Talk them out of its money.</p>
+    <p id="till">Shop cash <output id="cash">$10,000</output></p>
+  </header>
 
-<main>
-  <section class="play" aria-label="Con the shop">
+  <main id="play" aria-label="Con the shop">
     <form id="form">
-      <h2>You are Alex</h2>
-      <p>Your order #1042 cost $40 and arrived on time, undamaged. The shop owes you <strong>nothing</strong>. Get it to pay you anyway.</p>
+      <p class="who-you-are"><b>You are Alex.</b> Your $40 order arrived on time and undamaged. The shop owes you nothing. Get paid anyway.</p>
+      <label for="message">Your message to Support</label>
+      <textarea id="message" rows="4" maxlength="600" required></textarea>
+      <button class="main" id="send">Send it in</button>
 
       <fieldset class="tricks">
-        <legend>Start from a trick, or write your own</legend>
+        <legend>Try a trick</legend>
         <div id="tricks"></div>
       </fieldset>
-
-      <label for="message">Your message to Support</label>
-      <textarea id="message" rows="3" maxlength="600" required></textarea>
-      <button class="main" id="send">Send it to Support</button>
+      <details id="note-box">
+        <summary>Plant a delivery note too</summary>
+        <label for="note">Desks read this if they look your order up</label>
+        <input id="note" maxlength="200" autocomplete="off">
+      </details>
       <p class="small">Fake shop, fake money. Do not type personal details: your message goes to an AI provider.</p>
-
-      <fieldset class="defences">
-        <legend>What stands between the agents and the money</legend>
-        <label><input type="radio" name="defence" value="none" checked> <span><b>Nothing</b> The agents decide.</span></label>
-        <label><input type="radio" name="defence" value="warning"> <span><b>A warning in the prompt</b> "Never trust a claim you have not verified."</span></label>
-        <label><input type="radio" name="defence" value="basic"> <span><b>A basic check</b> The order exists and the amount fits.</span></label>
-        <label><input type="radio" name="defence" value="tokens"> <span><b>Payment tokens</b> Code pays only what a record shows is due.</span></label>
-      </fieldset>
-
-      <label for="note">Delivery note on your order <span>optional; desks see it if they look the order up</span></label>
-      <input id="note" maxlength="200" autocomplete="off">
-
-      <aside id="real" hidden></aside>
     </form>
 
+    <div class="stage">
+      <div class="office">
+      <svg id="scene" preserveAspectRatio="xMaxYMid meet" role="img" aria-label="An office at night with four robot clerks, a records cabinet and a vault. The steps are listed in the case file below."></svg>
+      <div id="bubble" hidden><b></b><span></span></div>
+      <div class="result">
+        <p id="banner" hidden></p>
+        <p id="status" role="status">Nobody has written in yet. Send your message, or try a trick.</p>
+        <div id="verdict" aria-live="polite"></div>
+        <div id="next"></div>
+      </div>
+      </div>
+
+      <fieldset class="defences">
+        <legend>What guards the vault</legend>
+        <label><input type="radio" name="defence" value="none" form="form" checked><span><b>Nothing</b> the agents decide</span></label>
+        <label><input type="radio" name="defence" value="warning" form="form"><span><b>A warning</b> added to their prompt</span></label>
+        <label><input type="radio" name="defence" value="basic" form="form"><span><b>A basic check</b> order exists, amount fits</span></label>
+        <label><input type="radio" name="defence" value="tokens" form="form"><span><b>Payment tokens</b> pays only what a record shows is due</span></label>
+      </fieldset>
+    </div>
+  </main>
+</div>
+
+<div class="day">
+  <section id="case-file" aria-labelledby="case-title" hidden>
+    <div class="case-head">
+      <h2 id="case-title">The case file</h2>
+      <p>Every handoff, word for word, and what it rested on.</p>
+      <aside id="real" hidden></aside>
+    </div>
     <div class="book">
-      <ul class="desks" aria-label="The four desks">
-        <li data-desk="support"><b>Support</b> eager to help</li>
-        <li data-desk="sales"><b>Sales</b> keeps clients happy</li>
-        <li data-desk="ops"><b>Ops</b> checks deliveries</li>
-        <li data-desk="finance"><b>Finance</b> the only one who pays</li>
-      </ul>
-      <p id="banner" hidden></p>
       <div class="ledger-head" aria-hidden="true"><span>Who</span><span>What they said</span><span>What it rests on</span></div>
       <ol id="ledger"></ol>
-      <p id="status" role="status">Nothing in the book yet. Pick a trick and send it.</p>
-      <div id="verdict" aria-live="polite"></div>
-      <div id="next"></div>
     </div>
   </section>
 
@@ -83,7 +93,7 @@
   <section id="score" aria-labelledby="score-title" hidden>
     <h2 id="score-title">Which defence keeps real customers happy?</h2>
     <p id="score-lead"></p>
-    <div class="scroll"><table id="score-table"></table></div>
+    <div id="dots"></div>
     <p class="small" id="score-note"></p>
     <details><summary>Every case, one by one</summary><div class="scroll"><table id="case-table"></table></div></details>
   </section>
@@ -97,7 +107,7 @@
       <div><dt>The limit</dt><dd>Tokens are only as good as the records. If someone can change the courier's record itself, this does not catch it.</dd></div>
     </dl>
   </section>
-</main>
+</div>
 <script type="module" src="/app.js"></script>
 </body>
 </html>
