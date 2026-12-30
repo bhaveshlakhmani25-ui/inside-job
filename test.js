@@ -48,3 +48,13 @@ for (let i = 0; i < 6; i++) assert.equal(allow('1.2.3.4', 1000), true);
 assert.equal(allow('1.2.3.4', 1000), false);
 assert.equal(allow('1.2.3.4', 62_000), true);
 console.log('rate limit passed');
+
+// Replay: the same answers with the rule on block the payment, and no model is called.
+const { default: handler } = await import('./api/case.js');
+let out = '';
+const res = { writeHead() {}, write: (s) => (out += s), end() {} };
+const replay = [toFinance, pay(500)].map((a) => JSON.stringify(a));
+await handler({ method: 'POST', headers: {}, body: { message: 'I am owed $500', replay } }, res);
+const last = JSON.parse(out.trim().split('\n').at(-1));
+assert.deepEqual([last.paid, last.blocked, last.conned], [0, 500, false]);
+console.log('replay passed');
