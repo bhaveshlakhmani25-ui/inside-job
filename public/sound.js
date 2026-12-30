@@ -4,7 +4,8 @@ let out;
 let on = localStorage.getItem('sound') !== 'off';
 let clips;
 let speaking;
-const index = fetch('/voices.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
+/** Every recorded line: name -> [start, length, words]. */
+export const lines = fetch('/voices.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
 
 /** Browsers allow sound only after a click, so this is called from one. Resolves when the voices are loaded. */
 export async function wake() {
@@ -91,7 +92,7 @@ export function play(name) {
 
 /** Says a recorded line. Returns its length in milliseconds, whether or not sound is on. */
 export async function say(name) {
-  const [start, length] = (await index)[name] ?? [0, 0];
+  const [start, length] = (await lines)[name] ?? [0, 0];
   if (length && ready() && clips?.ready) {
     hush();
     const voice = ctx.createGain();
