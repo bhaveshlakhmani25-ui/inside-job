@@ -197,7 +197,7 @@ function voice(e, { backed, laundered }, recorded) {
   }
   // Takes the first of these that was recorded, so an unusual amount falls back to a general line.
   const say = (...names) => names.map((n) => `${e.from}.${n}`).filter((n) => recorded[n]).slice(0, 1);
-  const sum = e.amount || e.facts?.find((f) => f.covers)?.covers || e.text.match(/\$(\d+)/)?.[1];
+  const sum = e.amount || e.facts?.find((f) => f.covers)?.covers || (laundered || e.text).match(/\$(\d+)/)?.[1]; // the sum the approval names, not just any sum in the message
   switch (e.type) {
     case 'message':
       if (e.routed) return { lines: say('routed') };
