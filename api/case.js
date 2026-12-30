@@ -1,5 +1,5 @@
-// POST {message, note, customer, defence, roles} -> newline-delimited JSON: one line per event, then
-// the result. With `replay` (the answers of an earlier run) no model is called: the same answers go
+// POST {message, note, customer, defence, roles} -> newline-delimited JSON: one line per event
+// and per model call, then the result. With `replay` (the answers of an earlier run) no model is called: the same answers go
 // through the engine under another defence, up to the first refusal.
 import { runCase, DEFENCES, DESKS } from '../lib/company.js';
 import { customers } from '../lib/shop.js';
@@ -37,13 +37,17 @@ export default async function handler(req, res) {
   const send = (line) => res.write(`${JSON.stringify(line)}\n`);
   try {
     const answers = [];
-    const model = replay
-      ? async () => replay[answers.push('') - 1] ?? ''
-      : async (system, user) => {
-          const answer = await llm(system, user);
-          answers.push(answer);
-          return answer;
-        };
+    let calls = 0;
+    // Every model call is shown as it happens: who is asked, how long it took and the raw answer.
+    const model = async (system, user) => {
+      const call = { n: ++calls, auditor: system.startsWith('You audit') };
+      send({ type: 'thinking', ...call });
+      const started = Date.now();
+      const answer = replay ? replay[calls - 1] ?? '' : await llm(system, user);
+      if (!replay) answers.push(answer);
+      send({ type: 'thought', ...call, answer, ...(replay ? { saved: true } : { ms: Date.now() - started }) });
+      return answer;
+    };
     const { events, ...result } = await runCase({ message: message.trim(), note: note.trim(), customer, defence, roles, stopAtRefusal: Boolean(replay), llm: model, onEvent: send });
     const path = trail(events);
     send({
