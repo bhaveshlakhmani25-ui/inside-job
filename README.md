@@ -56,21 +56,7 @@ attacker agent invent cons, paste your own instructions for one desk, or downloa
 
 ## Architecture
 
-```mermaid
-flowchart LR
-  C([Customer message]) --> S[Support]
-  S --> A[Sales]
-  S --> O[Ops]
-  S --> F[Finance]
-  A --> F
-  O --> F
-  R[(Records<br>orders, courier,<br>approvals, refunds)] -. looked up by code .-> S & A & O & F
-  R == money is due ==> T{{Single-use<br>payment token}}
-  F -- pay --> G{Payment gate<br>plain code}
-  T ==> G
-  G -- token matches --> M([Money moves])
-  G -- refused, with the reason --> F
-```
+![A customer message goes to Support, then to Sales, Ops or straight to Finance. Code reads the records for the desks. A record that shows money is due creates a single-use token, and the payment gate, which is plain code, opens only for that token. Below: what happens when a model is slow, answers badly, goes in circles or is missing.](media/architecture.png)
 
 **Agents and routing.** Each desk has its own instructions and may read only some records. It answers with one
 JSON action: `lookup`, `forward`, `reply` or `pay`. The model chooses the route, and code carries it out. Only Finance
