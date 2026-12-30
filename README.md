@@ -129,6 +129,10 @@ settings are an optional backup: Google's free tier allows 15 calls a minute for
 model on the same key roughly doubles how many visitors can play at once. Each model also stops at 500
 calls a day, about 100 cases. After that the page plays saved runs.
 
+## Licence
+
+MIT, see `LICENSE`. The fonts keep their own licence, the SIL Open Font License.
+
 ## Credits
 
 Built in December 2026 for the Zyrelyx Global AI Hackathon, with Claude Code as a coding assistant.

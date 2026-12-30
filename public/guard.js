@@ -1,4 +1,5 @@
 // Payment tokens for any agent that can move money. One file, no dependencies, no AI.
+// Copy it into your project. MIT licence, copyright (c) 2026 Bhavesh Lakhmani.
 // A record that shows money is due creates permission to pay it. The agent cannot pay without one.
 
 export class Tokens {
