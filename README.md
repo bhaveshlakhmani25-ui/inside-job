@@ -48,7 +48,7 @@ message ─> Support ─> Sales / Ops ─> Finance ─> gate (code) ─> money
 | `lib/llm.js` | Any OpenAI-compatible model, with an optional backup provider. |
 | `api/` | Two stateless endpoints. Cases stream line by line. |
 | `score.js` | Runs the scorecard. It can stop and resume, and keeps every transcript. |
-| `public/` | The page. `scene.js` draws the office as SVG and acts out the engine's events, `sound.js` plays the voices and makes the office noises. No framework, no build step. |
+| `public/` | The page. `scene.js` draws the office as SVG and acts out the engine's events, `backoffice.js` draws the room under it (model, records, token press, payment gate) from the same events, `turn.js` rolls the building over between the two, `sound.js` plays the voices and makes the office noises. No framework, no build step. |
 | `tools/voices.py` | Records the characters' voices. They speak a short line for each step; the exact words an agent wrote are in the live case file. |
 
 **Payment tokens.** Looking up a record that shows money is due makes code issue a token for that
