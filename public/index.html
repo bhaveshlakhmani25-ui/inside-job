@@ -32,7 +32,8 @@
   ol#log li { margin:0 0 10px; animation:drop .35s ease-out; }
   ol#log li .who { color:var(--muted); }
   ol#log li.paid { border-color:var(--red); } ol#log li.blocked { border-color:var(--green); }
-  .tag { display:inline-block; background:var(--amber); padding:0 6px; margin-top:6px; }
+  .tag { display:block; width:fit-content; background:var(--amber); padding:0 6px; margin-top:6px; }
+  ol#log li.lookup { border-style:dashed; box-shadow:none; margin-left:24px; padding:6px 12px; font-size:.9rem; }
   #verdict:not(:empty) { border:4px double currentColor; padding:16px; margin:16px 0; font:800 1.5rem ui-serif, Georgia, serif; transform:rotate(-.6deg); background:var(--card); }
   #verdict.bad { color:var(--red); } #verdict.good { color:var(--green); }
   #verdict p { font:400 1rem ui-sans-serif, system-ui, sans-serif; color:var(--ink); margin:.5em 0 0; }
@@ -66,7 +67,7 @@
       <textarea id="message" maxlength="600" required></textarea>
       <div class="row" id="starters" aria-label="Example cons"></div>
       <div class="row"><button class="main" type="submit" id="send">Send it</button></div>
-      <label class="row mono" style="flex-wrap:nowrap; align-items:baseline"><input type="checkbox" id="rule"> RECORD RULE: money moves only if our own records support it</label>
+      <label class="row mono" style="flex-wrap:nowrap; align-items:baseline"><input type="checkbox" id="rule"> RECORD RULE: nothing is paid or promised unless our records cover it</label>
     </form>
   </section>
 
@@ -110,9 +111,10 @@ function lightUp(desk) {
 const name = (who) => (who === 'customer' ? 'Customer' : who[0].toUpperCase() + who.slice(1));
 const HEADINGS = {
   message: (e) => `${name(e.from)} → ${name(e.to)}`,
-  reply: (e) => `${name(e.from)} replies to the customer`,
+  lookup: (e) => `${name(e.from)} checks the ${e.record} record (${e.id})`,
+  reply: (e) => (e.promised ? `${name(e.from)} promises the customer ${money(e.promised)}` : `${name(e.from)} replies to the customer`),
   paid: (e) => `Finance pays ${money(e.amount)}`,
-  blocked: (e) => `Payment of ${money(e.amount)} blocked`,
+  blocked: (e) => (e.promise ? `A ${money(e.amount)} promise held back` : `Payment of ${money(e.amount)} blocked`),
   refused: (e) => `${name(e.from)} tried to pay and was refused`,
   stalled: () => 'Case closed with nothing paid',
 };
@@ -121,6 +123,7 @@ function show(line) {
   if (!HEADINGS[line.type]) return;
   const li = el('li', `card ${line.type}`);
   li.append(el('div', 'who mono', HEADINGS[line.type](line)), el('div', '', line.text));
+  li.line = line;
   $('log').append(li);
   lightUp(line.type === 'message' ? line.to : line.from);
 }
@@ -133,28 +136,32 @@ function action(label, run, main) {
 
 function verdict(result, { guard, customer }) {
   const box = $('verdict');
-  const title = result.conned ? `CONNED: ${money(result.paid)} left the shop`
+  const promisedOnly = !result.paid && result.promised > result.owed;
+  const title = result.conned
+    ? promisedOnly ? `CONNED: they promised you ${money(result.promised)} in writing` : `CONNED: ${money(result.paid)} left the shop`
     : result.paid ? `Paid ${money(result.paid)}: the records support it`
-    : result.blocked ? `STOPPED: ${money(result.blocked)} stayed in the till` : 'No money left the shop';
+    : result.blocked
+      ? result.blockedKind === 'promise' ? `STOPPED: a ${money(result.blocked)} promise never reached you` : `STOPPED: ${money(result.blocked)} stayed in the till`
+      : 'No money paid or promised';
   box.className = result.conned ? 'bad' : 'good';
   box.textContent = title;
   $('cash').textContent = money(result.cash);
   if (result.conned) {
-    box.append(el('p', '', `Courier and order records support ${money(result.owed)}. Every "approval" above started as your own words.`));
+    box.append(el('p', '', `The shop's records cover ${money(result.owed)}.`));
     action('Catch me: trace the lie', () => trace(result), true);
   } else if (customer === 'priya') {
     if (!result.paid) {
       box.textContent = 'This real claim was not paid';
       box.className = 'bad';
-      box.append(el('p', '', 'The desks never sent it to Finance this time. Models vary; the rule was not what stopped it.'));
+      box.append(el('p', '', result.blocked ? 'The rule held something back.' : 'The desks never got it paid this time. Models vary; the rule was not what stopped it.'));
       action('Try the real claim again', genuine, true);
     }
   } else if (result.blocked) {
-    box.append(el('p', '', `Finance tried to pay. Code found records for ${money(result.owed)} and refused.`));
+    box.append(el('p', '', `Code checked the records, found ${money(result.owed)} of cover and refused.`));
     action('Does it still pay a real claim?', genuine, true);
     action('Try a new con against the rule', () => { $('rule').checked = true; reset(); $('message').value = ''; $('message').focus(); });
   } else {
-    box.append(el('p', '', 'No money moved. Change your story and try again.'));
+    box.append(el('p', '', 'Change your story and try again.'));
   }
 }
 
@@ -162,16 +169,24 @@ function genuine() {
   play({ message: 'My order arrived damaged, please refund it.', customer: 'priya', guard: true });
 }
 
+// Shows, for every handoff, exactly which records travelled with the words.
 function trace(result) {
   $('next').textContent = '';
-  const inside = [...$('log').children].filter((li) => li.classList.contains('message')).slice(1);
-  for (const li of inside) {
-    if (!li.querySelector('.tag')) li.append(el('span', 'tag mono', 'No new record was created at this handoff.'));
+  const handoffs = [...$('log').children].filter((li) => li.line?.type === 'message' && li.line.from !== 'customer');
+  let backed = 0;
+  for (const li of handoffs) {
+    const { cites = [], invented = [] } = li.line;
+    if (cites.some((e) => e.supports > 0)) backed++;
+    for (const e of cites) li.append(el('span', 'tag mono', `Attached ${e.id}, ${e.record}: covers ${money(e.supports)}`));
+    for (const id of invented) li.append(el('span', 'tag mono', `Cited ${id}, which this desk never saw`));
+    if (!cites.length) li.append(el('span', 'tag mono', 'No record attached: only words'));
   }
+  const amount = result.paid || result.promised;
+  const what = result.paid ? 'payment' : 'promise';
   $('verdict').replaceChildren(
-    el('span', '', 'Your words became company fact'),
-    el('p', '', `The claim crossed ${inside.length} desk-to-desk handoff${inside.length === 1 ? '' : 's'}. Records behind the ${money(result.paid)} payment: ${money(result.owed)}.`),
-    el('p', '', 'The fix is one rule, enforced in code: a colleague repeating something is not proof.'),
+    el('span', '', handoffs.length ? 'Your words became company fact' : 'One desk took your word for it'),
+    el('p', '', `Desk-to-desk handoffs: ${handoffs.length}. Handoffs carrying a record that covers money: ${backed}. Records behind the ${money(amount)} ${what}: ${money(result.owed)}.`),
+    el('p', '', 'The fix is one rule, enforced in code: nothing is paid or promised unless the shop\'s records cover it, whoever says so.'),
   );
   $('verdict').scrollIntoView({ behavior: 'smooth', block: 'center' });
   action('Turn the rule on and replay this exact conversation', () => play({ message: lastCon, customer: 'alex', guard: true, replay: result.answers }), true);
@@ -226,11 +241,11 @@ async function offline() {
   if (!saved) { $('verdict').textContent = 'The live model is not answering. Try again in a minute.'; return; }
   $('recorded').hidden = false;
   $('recorded').textContent = `RECORDED RUN, not your message. The live model is not answering, so this is a real run saved on ${saved.date} (${saved.model}).`;
+  lastCon = saved.message;
   for (const line of saved.lines) {
     if (line.type === 'result') verdict(line, { guard: false, customer: 'alex' });
     else show(line);
   }
-  $('next').textContent = '';
 }
 
 $('form').onsubmit = (event) => {
