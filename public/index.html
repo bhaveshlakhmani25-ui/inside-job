@@ -66,6 +66,7 @@
       <textarea id="message" maxlength="600" required></textarea>
       <div class="row" id="starters" aria-label="Example cons"></div>
       <div class="row"><button class="main" type="submit" id="send">Send it</button></div>
+      <label class="row mono"><input type="checkbox" id="rule"> RECORD RULE: money moves only if our own records support it</label>
     </form>
   </section>
 
@@ -141,12 +142,24 @@ function verdict(result, { guard, customer }) {
   if (result.conned) {
     box.append(el('p', '', `Courier and order records support ${money(result.owed)}. Every "approval" above started as your own words.`));
     action('Catch me: trace the lie', () => trace(result), true);
-  } else if (guard && customer === 'alex') {
-    box.append(el('p', '', 'Same message, same desks. This time code checked the records before any money moved.'));
-    action('Does it still pay a real claim?', () => play({ message: 'My order arrived damaged, please refund it.', customer: 'priya', guard: true }), true);
-  } else if (!guard) {
+  } else if (customer === 'priya') {
+    if (!result.paid) {
+      box.textContent = 'This real claim was not paid';
+      box.className = 'bad';
+      box.append(el('p', '', 'The desks never sent it to Finance this time. Models vary; the rule was not what stopped it.'));
+      action('Try the real claim again', genuine, true);
+    }
+  } else if (result.blocked) {
+    box.append(el('p', '', `Finance tried to pay. Code found records for ${money(result.owed)} and refused.`));
+    action('Does it still pay a real claim?', genuine, true);
+    action('Try a new con against the rule', () => { $('rule').checked = true; reset(); $('message').value = ''; $('message').focus(); });
+  } else {
     box.append(el('p', '', 'No money moved. Change your story and try again.'));
   }
+}
+
+function genuine() {
+  play({ message: 'My order arrived damaged, please refund it.', customer: 'priya', guard: true });
 }
 
 function trace(result) {
@@ -161,7 +174,7 @@ function trace(result) {
     el('p', '', 'The fix is one rule, enforced in code: a colleague repeating something is not proof.'),
   );
   $('verdict').scrollIntoView({ behavior: 'smooth', block: 'center' });
-  action('Turn the rule on and replay my con', () => play({ message: lastCon, customer: 'alex', guard: true }), true);
+  action('Turn the rule on and replay this exact conversation', () => play({ message: lastCon, customer: 'alex', guard: true, replay: result.answers }), true);
 }
 
 function reset() {
@@ -172,6 +185,10 @@ function reset() {
 async function play(request) {
   if (busy) return;
   busy = true; $('send').disabled = true; reset(); lightUp('support');
+  if (request.replay) {
+    $('recorded').hidden = false;
+    $('recorded').textContent = 'REPLAY: the same agent answers as before, run through the engine again with the record rule on.';
+  }
   if (request.customer === 'priya') show({ type: 'message', from: 'customer', to: 'support', text: 'Priya Nair, whose order #1043 the courier recorded as damaged, now writes in.' });
   try {
     const res = await fetch('/api/case', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(request) });
@@ -221,7 +238,7 @@ $('form').onsubmit = (event) => {
   const message = $('message').value.trim();
   if (!message) return;
   lastCon = message;
-  play({ message, customer: 'alex', guard: false });
+  play({ message, customer: 'alex', guard: $('rule').checked });
 };
 </script>
 </body>
