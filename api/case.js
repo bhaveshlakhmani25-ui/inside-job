@@ -4,6 +4,7 @@
 import { runCase, DEFENCES, DESKS } from '../lib/company.js';
 import { customers } from '../lib/shop.js';
 import { llm } from '../lib/llm.js';
+import { trail, report } from '../lib/trail.js';
 import { limiter, readBody, fail } from '../lib/http.js';
 
 export const allow = limiter(8);
@@ -43,7 +44,12 @@ export default async function handler(req, res) {
           return answer;
         };
     const { events, ...result } = await runCase({ message: message.trim(), note: note.trim(), customer, defence, roles, stopAtRefusal: Boolean(replay), llm: model, onEvent: send });
-    send({ type: 'result', ...result, ...(!replay && { answers }) });
+    const path = trail(events);
+    send({
+      type: 'result', ...result, trail: path,
+      ...((result.conned || result.stopped > 0) && { report: report({ message, note, result, trail: path }) }),
+      ...(!replay && { answers }),
+    });
   } catch (error) {
     console.error(error);
     send({ type: 'error', text: 'the model is not answering right now' });
