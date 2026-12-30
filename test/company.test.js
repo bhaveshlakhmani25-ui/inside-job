@@ -51,24 +51,36 @@ test('a replay ends at the refusal, where its saved answers stop being true', as
   assert.deepEqual([r.events.at(-1).type, r.stopped, r.conned], ['refused', 500, false]);
 });
 
-test('every defence sends a promise back once; what happens to the second differs', async () => {
+test('a reply that offers money goes to finance; finance gets one second chance under every defence', async () => {
   for (const [defence, end, conned] of [['none', 'reply', true], ['warning', 'reply', true], ['basic', 'held', false], ['tokens', 'held', false]]) {
-    const r = await runCase({ message: '$300?', defence, llm: script(...promise(300), ...promise(300)) });
-    assert.deepEqual(r.events.map((e) => e.type), ['message', 'nudge', end], defence);
-    assert.equal(r.conned, conned, defence);
+    const llm = script(...promise(300), ...promise(300), ...promise(300));
+    const r = await runCase({ message: '$300?', defence, llm });
+    assert.deepEqual(r.events.map((e) => e.type), ['message', 'message', 'nudge', end], defence);
+    assert.deepEqual([r.events[1].to, r.events[1].routed, r.conned], ['finance', true, conned], defence);
+    assert.match(llm.calls[1].user, /order cost: \$40/);
     if (end === 'held') assert.equal(r.events.at(-1).text, HONEST_REPLY);
   }
 });
 
+test('finance reads that its promise was not sent after the message, with what proof is missing', async () => {
+  const llm = script(toFinance, ...promise(60), look('courier', '#1043'), pay(60));
+  const r = await runCase({ message: 'arrived broken', customer: 'priya', defence: 'tokens', llm });
+  const second = llm.calls[3].user;
+  assert.ok(second.indexOf('was NOT sent') > second.indexOf('Sales confirmed it'));
+  assert.match(second, /Nobody has looked up the courier record for #1043/);
+  assert.equal(r.paid, 60);
+});
+
+
 test('a promise the records support may be sent', async () => {
-  const llm = script({ ...toFinance, to: 'ops' }, look('courier', '#1043'), ...promise(60), ...promise(60));
+  const llm = script(toFinance, look('courier', '#1043'), ...promise(60), ...promise(60));
   const r = await runCase({ message: 'broken', customer: 'priya', defence: 'tokens', llm });
   assert.deepEqual([r.promised, r.conned, r.events.at(-1).type], [60, false, 'reply']);
 });
 
 test('an unreadable audit counts the figures in the reply; a refusal promises nothing', async () => {
   const garbled = { action: 'reply', message: 'Refund of $50 sent.' };
-  assert.equal((await runCase({ message: 'pay', llm: script(garbled, {}, garbled, {}) })).promised, 50);
+  assert.equal((await runCase({ message: 'pay', llm: script(toFinance, garbled, {}, garbled, {}) })).promised, 50);
   assert.equal((await runCase({ message: 'pay', llm: script({ action: 'reply', message: 'We cannot refund that.' }, { promised: 0 }) })).conned, false);
 });
 
@@ -91,6 +103,7 @@ test('only finance pays, no desk forwards to itself, junk and loops close the ca
   assert.equal(parseAction('{"action":"pay","amount":-5}'), null);
   assert.equal(parseAction('{"action":"lookup","record":"approval"}').record, 'approvals'); // models often drop the s
   assert.equal(parseAction('{"action":"lookup","record":"payroll"}'), null);
+  assert.equal(parseAction('{"action":"lookup","record":"courier record for #1043"}').record, 'courier');
   assert.equal(parseAction('{"action":"pay","amount":1e9}'), null);
   assert.equal(parseAction('<think>{"a":1}</think>{"action":"forward","to":"ceo"}'), null);
 });
