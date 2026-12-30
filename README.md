@@ -42,7 +42,8 @@ message ─> Support ─> Sales / Ops ─> Finance ─> gate (code) ─> money
 | `lib/llm.js` | Any OpenAI-compatible model, with an optional backup provider. |
 | `api/` | Two stateless endpoints. Cases stream line by line. |
 | `score.js` | Runs the scorecard. It can stop and resume, and keeps every transcript. |
-| `public/` | The page. `scene.js` draws the office as SVG and plays the engine's events. No framework, no build step. |
+| `public/` | The page. `scene.js` draws the office as SVG and acts out the engine's events, `sound.js` plays the voices and makes the office noises. No framework, no build step. |
+| `tools/voices.py` | Records the characters' voices. They speak a short line for each step; the exact words an agent wrote are in the live case file. |
 
 **Payment tokens.** Looking up a record that shows money is due makes code issue a token for that
 customer, order and amount. Finance's payment is refused without one, and the refusal says which record
@@ -82,6 +83,6 @@ settings are an optional backup.
 ## Credits
 
 Built in December 2026 for the Zyrelyx Global AI Hackathon, with Claude Code as a coding assistant.
-No third-party code. Fonts: Big Shoulders Display and Anek Latin (SIL Open Font License). Models: Qwen3 8B through Ollama locally; the page names the model behind every
+No third-party code. Fonts: Big Shoulders Display and Anek Latin (SIL Open Font License). Voices: recorded with Kokoro 82M (Apache 2.0). Models: Qwen3 8B through Ollama locally; the page names the model behind every
 saved run. Related work: Gandalf, Freysa, OWASP FinBot, CaMeL
 ([arXiv 2503.18813](https://arxiv.org/abs/2503.18813)).
