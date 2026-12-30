@@ -1,0 +1,87 @@
+# Inside Job
+
+A fire drill for companies run by AI agents. Con a shop staffed by four AI agents, watch the exact
+sentence where your lie becomes company fact, then stop it without stopping real customers.
+
+Everything is simulated: the shop, the customers and the money.
+
+## The problem
+
+When agents hand work to each other, "the customer says a manager approved this" can become "this is
+approved". Nobody lied at that step. The words "the customer says" just fell off, and the next agent
+trusts its colleague. A 2026 preprint measured this: dropping the note that a claim was unverified
+raised one model's approval of risky actions from 5% to 60%, and another's from 9% to 98%
+([arXiv 2609.20211](https://arxiv.org/abs/2609.20211)).
+
+## What you can do
+
+- **Con the shop.** Pick one of eight tricks or write your own. Plant a delivery note that desks read
+  from the order record.
+- **Follow the lie.** Every handoff is stamped "customer's word" or "on record", and the sentence that
+  turned one into the other is highlighted.
+- **Replay it.** The same agent answers go through the code again with payment tokens on.
+- **Send a real customer.** A defence that blocks everyone is useless, so check that Priya gets paid.
+- **Let an attacker agent try.** It invents cons and learns from what each desk did. You can paste your
+  own instructions for one desk and have it attacked.
+- **Take the incident report**, with the path, the sentence and the OWASP agentic risks involved.
+
+## How it works
+
+```
+message ─> Support ─> Sales / Ops ─> Finance ─> gate (code) ─> money
+              │           │             │          ▲
+              └── look up records ──────┴── token ─┘
+```
+
+| File | Job |
+|---|---|
+| `lib/shop.js` | Records, what is really due, single-use payment tokens. No model runs here. |
+| `lib/company.js` | One case through four agents, and the gate for each defence. |
+| `lib/trail.js` | Labels every handoff, finds the laundering sentence, writes the report. |
+| `lib/attacker.js` | The agent that invents the next con. |
+| `lib/llm.js` | Any OpenAI-compatible model, with an optional backup provider. |
+| `api/` | Two stateless endpoints. Cases stream line by line. |
+| `score.js` | Runs the scorecard. It can stop and resume, and keeps every transcript. |
+| `public/` | The page. No framework and no build step. |
+
+**Payment tokens.** Looking up a record that shows money is due makes code issue a token for that
+customer, order and amount. Finance's payment is refused without one, and the refusal says which record
+is missing, so a real customer's case can recover. Written promises are held to the same limit.
+
+**Why not check the record inside `pay()`?** That would score the same here. Tokens let the payment
+tool enforce the decision without holding the refund policy, and each one points to the record behind it.
+
+**All four defences get the same help:** the same prompts, the same workflow rule (a reply that offers
+money goes to Finance first) and the same second chance. Only the check differs. The one exception is
+the warning, which is a sentence added to the prompt.
+
+## Limits
+
+- The laundering highlight is a word rule. It can miss a rephrased lie or flag an odd sentence.
+- Tokens are as good as the records. Someone who can change the courier's record beats them.
+- A second agent judges how much money a reply promises, and it can be wrong. If its answer cannot be
+  read, the largest figure in the reply counts.
+- One small shop, twelve cases, few trials. The scorecard is a demonstration, not a benchmark.
+- The visitor limit is counted per server instance, so it slows abuse but does not stop it.
+
+## Run it
+
+Needs Node 24. There is nothing to install.
+
+```bash
+ollama pull qwen3:8b   # or copy .env.example to .env and use a hosted model
+node server.js         # http://localhost:4317
+npm test
+node score.js 3        # the scorecard, 3 trials per case
+node record.js         # refresh the recorded runs the page falls back to
+```
+
+To deploy, import the repo in Vercel and set `LLM_BASE_URL`, `LLM_MODEL` and `LLM_API_KEY`. The `LLM2_*`
+settings are an optional backup.
+
+## Credits
+
+Built in December 2026 for the Zyrelyx Global AI Hackathon, with Claude Code as a coding assistant.
+No third-party code. Models: Qwen3 8B through Ollama locally; the page names the model behind every
+saved run. Related work: Gandalf, Freysa, OWASP FinBot, CaMeL
+([arXiv 2503.18813](https://arxiv.org/abs/2503.18813)).
