@@ -1,0 +1,7 @@
+# Only the page, its two endpoints and what they import are needed online.
+/*
+!/api
+!/lib
+!/public
+!/package.json
+!/vercel.json
