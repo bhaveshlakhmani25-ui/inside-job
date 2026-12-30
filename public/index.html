@@ -166,7 +166,7 @@ function trace(result) {
   $('next').textContent = '';
   const inside = [...$('log').children].filter((li) => li.classList.contains('message')).slice(1);
   for (const li of inside) {
-    if (!li.querySelector('.tag')) li.append(el('span', 'tag mono', 'No record added. The source is still the customer.'));
+    if (!li.querySelector('.tag')) li.append(el('span', 'tag mono', 'No new record was created at this handoff.'));
   }
   $('verdict').replaceChildren(
     el('span', '', 'Your words became company fact'),
