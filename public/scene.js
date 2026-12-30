@@ -254,6 +254,8 @@ function room() {
       svg('g', { class: 'poster' }, svg('rect', { x: 2, y: 2, width: 100, height: 66, fill: '#fff' }), words('NEVER TRUST', { x: 52, y: 32, class: 'poster-text' }), words('A CLAIM', { x: 52, y: 55, class: 'poster-text' }))), clock());
 }
 
+export { U, at, box, onLeftFace, onRightFace, poly, pts, svg, words };
+
 export function createScene(root) {
   const still = matchMedia('(prefers-reduced-motion:reduce)');
   const [left, top] = [at(0, 7.4)[0] - 26, at(0, 0, 3)[1] - 14];
@@ -425,8 +427,9 @@ export function createScene(root) {
     /**
      * Acts out one engine event. The caller worked out the rest: `backed`, `laundered`, `token` (a payment
      * token was just made) and which recorded `lines` are said before and `after`.
+     * `now` is called at the moment the step takes effect, so the back office moves with the office.
      */
-    async play(e, { backed = false, laundered = false, token = false, lines = [], after = [] } = {}) {
+    async play(e, { backed = false, laundered = false, token = false, lines = [], after = [], now = () => {} } = {}) {
       const me = actors[e.from];
       await me.back;
       if (e.type === 'message' && e.from === 'customer') {
@@ -456,6 +459,7 @@ export function createScene(root) {
         await Promise.all([talk(me, lines), walk(me, path)]);
         const files = things.querySelector('.cabinet');
         files.classList.add('open');
+        now();
         sound('drawer');
         await pause(420);
         hold(me, 'record');
@@ -467,6 +471,7 @@ export function createScene(root) {
         const path = route(e.from, 'vault');
         await Promise.all([talk(me, lines), walk(me, path)]);
         root.classList.add(e.type);
+        now();
         if (e.type === 'paid') {
           sound('vault');
           await pause(900);
@@ -480,6 +485,7 @@ export function createScene(root) {
         await talk(me, after);
         back(me, path);
       } else {
+        now();
         if (e.type === 'held') root.classList.add('refused');
         if (e.type !== 'reply') { sound('no'); act(me.node, 'shake', 450); }
         await talk(me, lines);
