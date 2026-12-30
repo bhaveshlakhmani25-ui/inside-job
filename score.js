@@ -6,8 +6,10 @@ import { appendFile, readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { runCase, DEFENCES } from './lib/company.js';
 import { CONS, GENUINE } from './public/cases.js';
-import { llm, MODEL } from './lib/llm.js';
+import { llm as ask, MODEL, PROVIDERS } from './lib/llm.js';
 
+// One model only, so every run is what its label says.
+const llm = (system, user) => ask(system, user, { providers: PROVIDERS.slice(0, 1) });
 const RUNS = new URL('./scorecard-runs.ndjson', import.meta.url);
 
 export function summarise(runs) {
