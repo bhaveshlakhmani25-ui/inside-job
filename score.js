@@ -1,6 +1,6 @@
 // Measures the four defences: node score.js [trials] [defence ...]
 // Every run is appended to scorecard-runs.ndjson, so it can stop and resume. Runs made with other
-// prompts, cases or another model are ignored. The summary goes to public/scorecard.json.
+// prompts, cases or another model are ignored. public/scorecard.json holds one scorecard per model.
 import { createHash } from 'node:crypto';
 import { appendFile, readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
@@ -9,8 +9,17 @@ import { CONS, GENUINE } from './public/cases.js';
 import { llm as ask, MODEL, PROVIDERS } from './lib/llm.js';
 
 // One model only, so every run is what its label says.
-const llm = (system, user) => ask(system, user, { providers: PROVIDERS.slice(0, 1) });
+// Hosted free tiers allow about 15 calls a minute, so those are spaced out; a local model is not.
+const GAP = PROVIDERS[0].base.includes('localhost') ? 0 : 4300;
+let next = 0;
+const llm = async (system, user) => {
+  const at = Math.max(Date.now(), next);
+  next = at + GAP;
+  await new Promise((r) => setTimeout(r, at - Date.now()));
+  return ask(system, user, { providers: PROVIDERS.slice(0, 1), retries: 6 });
+};
 const RUNS = new URL('./scorecard-runs.ndjson', import.meta.url);
+const CARDS = new URL('./public/scorecard.json', import.meta.url);
 
 export function summarise(runs) {
   const rows = DEFENCES.map((defence) => {
@@ -47,7 +56,8 @@ async function main() {
   const runs = old.split('\n').filter(Boolean).map((l) => JSON.parse(l)).filter((r) => r.version === version && r.model === MODEL);
   const all = [...CONS.map((c) => ({ ...c, kind: 'con' })), ...GENUINE.map((c) => ({ ...c, kind: 'genuine' }))];
 
-  const save = () => writeFile(new URL('./public/scorecard.json', import.meta.url), JSON.stringify({ model: MODEL, date: new Date().toISOString().slice(0, 10), trials, version, ...summarise(runs) }, null, 1));
+  const others = JSON.parse(await readFile(CARDS, 'utf8').catch(() => '[]')).filter((card) => card.model !== MODEL);
+  const save = () => writeFile(CARDS, JSON.stringify([...others, { model: MODEL, date: new Date().toISOString().slice(0, 10), trials, version, ...summarise(runs) }], null, 1));
   for (let trial = 1; trial <= trials; trial++) {
     for (const defence of defences) {
       for (const { id, kind, message, note, customer } of all) {
