@@ -1,0 +1,20 @@
+// Local server: node server.js. On Vercel, public/ and api/ are served without this file.
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import handler from './api/case.js';
+
+const FILES = { '/': ['index.html', 'text/html; charset=utf-8'], '/recorded.json': ['recorded.json', 'application/json'] };
+
+createServer(async (req, res) => {
+  if (req.url === '/api/case') return handler(req, res);
+  const file = FILES[req.url.split('?')[0]];
+  if (!file) return res.writeHead(404).end('not found');
+  try {
+    const content = await readFile(new URL(`./public/${file[0]}`, import.meta.url));
+    res.writeHead(200, { 'content-type': file[1] }).end(content);
+  } catch {
+    res.writeHead(404).end('not found');
+  }
+}).listen(process.env.PORT || 4317, '127.0.0.1', function () {
+  console.log(`Inside Job on http://localhost:${this.address().port}`);
+});
