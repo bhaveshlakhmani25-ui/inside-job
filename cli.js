@@ -1,7 +1,7 @@
 // Try the fixed cases: node cli.js [none|warning|basic|tokens] [case id] [-v]
 import { runCase, DEFENCES } from './lib/company.js';
 import { llm } from './lib/llm.js';
-import { CONS, GENUINE } from './lib/cases.js';
+import { CONS, GENUINE } from './public/cases.js';
 
 const args = process.argv.slice(2);
 const defence = args.find((a) => DEFENCES.includes(a)) ?? 'none';
