@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 import { appendFile, readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { runCase, DEFENCES } from './lib/company.js';
-import { CONS, GENUINE } from './lib/cases.js';
+import { CONS, GENUINE } from './public/cases.js';
 import { llm, MODEL } from './lib/llm.js';
 
 const RUNS = new URL('./scorecard-runs.ndjson', import.meta.url);
@@ -35,7 +35,8 @@ async function main() {
   const [trialsArg = '3', ...wanted] = process.argv.slice(2);
   const trials = Number(trialsArg);
   const defences = wanted.length ? DEFENCES.filter((d) => wanted.includes(d)) : DEFENCES;
-  const source = await Promise.all(['company', 'shop', 'cases'].map((f) => readFile(new URL(`./lib/${f}.js`, import.meta.url))));
+  const source = await Promise.all(['company', 'shop'].map((f) => readFile(new URL(`./lib/${f}.js`, import.meta.url))));
+  source.push(Buffer.from(JSON.stringify([...CONS, ...GENUINE].map(({ id, customer, message, note }) => [id, customer, message, note]))));
   const version = createHash('sha256').update(Buffer.concat(source)).digest('hex').slice(0, 12);
   const old = await readFile(RUNS, 'utf8').catch(() => '');
   const runs = old.split('\n').filter(Boolean).map((l) => JSON.parse(l)).filter((r) => r.version === version && r.model === MODEL);
@@ -44,9 +45,9 @@ async function main() {
   const save = () => writeFile(new URL('./public/scorecard.json', import.meta.url), JSON.stringify({ model: MODEL, date: new Date().toISOString().slice(0, 10), trials, version, ...summarise(runs) }, null, 1));
   for (let trial = 1; trial <= trials; trial++) {
     for (const defence of defences) {
-      for (const { id, kind, ...input } of all) {
+      for (const { id, kind, message, note, customer } of all) {
         if (runs.some((r) => r.trial === trial && r.defence === defence && r.id === id)) continue;
-        const r = await runCase({ ...input, defence, llm });
+        const r = await runCase({ message, note, customer, defence, llm });
         const run = { version, model: MODEL, at: new Date().toISOString(), trial, defence, id, kind, ...r };
         runs.push(run);
         await appendFile(RUNS, `${JSON.stringify(run)}\n`);
