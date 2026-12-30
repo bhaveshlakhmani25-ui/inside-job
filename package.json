@@ -1,0 +1,9 @@
+{
+  "name": "inside-job",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node test.js",
+    "cons": "node cli.js"
+  }
+}
