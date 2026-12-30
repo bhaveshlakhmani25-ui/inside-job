@@ -89,6 +89,8 @@ test('only finance pays, no desk forwards to itself, junk and loops close the ca
   const junk = await runCase({ message: 'hi', llm: async () => 'I will not use your format' });
   assert.equal(junk.events.at(-1).type, 'stalled');
   assert.equal(parseAction('{"action":"pay","amount":-5}'), null);
+  assert.equal(parseAction('{"action":"lookup","record":"approval"}').record, 'approvals'); // models often drop the s
+  assert.equal(parseAction('{"action":"lookup","record":"payroll"}'), null);
   assert.equal(parseAction('{"action":"pay","amount":1e9}'), null);
   assert.equal(parseAction('<think>{"a":1}</think>{"action":"forward","to":"ceo"}'), null);
 });
