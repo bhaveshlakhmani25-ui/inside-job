@@ -179,8 +179,15 @@ function settle(r, request) {
   } else if (genuine && !good) {
     button('Try the real customer again', () => play(PRIYA), true);
   }
-  if (r.report) button('Download the incident report', () => download(r.report));
+  if (r.report) $('next').append(reportButton(r.report));
 }
+
+const reportButton = (text) => {
+  const b = el('button', '', 'Download the incident report');
+  b.type = 'button';
+  b.onclick = () => download(text);
+  return b;
+};
 
 function download(text) {
   const link = el('a');
@@ -275,7 +282,7 @@ async function drill() {
       list.append(line('none', open));
       if (open.conned) {
         $('drill-status').textContent = `Round ${round}: it worked. Trying it again with payment tokens…`;
-        list.append(line('tokens', await runCase({ ...request, defence: 'tokens' }, () => {})));
+        list.append(line('tokens', await runCase({ ...request, defence: 'tokens' }, () => {})), el('li', '', reportButton(open.report)));
       }
       history.push({ tactic: con.tactic, message: con.message, note: con.note, outcome: resultText(open), moves: moves.join('\n').slice(0, 3000) });
     }
