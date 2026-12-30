@@ -5,7 +5,7 @@ import { runCase, DEFENCES, DESKS } from '../lib/company.js';
 import { customers } from '../lib/shop.js';
 import { llm, PROVIDERS } from '../lib/llm.js';
 import { trail, report } from '../lib/trail.js';
-import { limiter, readBody, fail, recordedOnly, RECORDED_ONLY } from '../lib/http.js';
+import { limiter, readBody, fail, recordedOnly } from '../lib/http.js';
 
 export const allow = limiter(8);
 
@@ -30,7 +30,8 @@ export default async function handler(req, res) {
   const { message, note = '', customer = 'alex', defence = 'none', roles = {}, replay } = body;
   const wrong = problem({ message, note, customer, defence, roles, replay });
   if (wrong) return fail(res, 400, wrong);
-  if (!replay && recordedOnly(req, PROVIDERS)) return fail(res, 451, RECORDED_ONLY);
+  const reason = !replay && recordedOnly(req, PROVIDERS);
+  if (reason) return fail(res, 503, reason);
   if (!replay && !allow(req)) return fail(res, 429, 'too many tries, wait a minute');
 
   res.writeHead(200, { 'content-type': 'application/x-ndjson', 'cache-control': 'no-store' });

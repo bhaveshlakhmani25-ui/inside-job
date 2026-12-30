@@ -30,4 +30,9 @@ test('free Google models are not offered live in the EEA, UK or Switzerland', ()
   assert.ok(recordedOnly(from('DE'), google) && recordedOnly(from('GB'), google) && recordedOnly(from('CH'), google));
   assert.ok(!recordedOnly(from('IN'), google) && !recordedOnly(from('US'), google) && !recordedOnly({ headers: {} }, google));
   assert.ok(!recordedOnly(from('DE'), [{ base: 'https://api.groq.com/openai/v1' }]));
+  const local = [{ base: 'http://localhost:11434/v1' }];
+  assert.ok(!recordedOnly(from('IN'), local));
+  process.env.VERCEL = '1';
+  assert.match(recordedOnly(from('IN'), local), /not switched on/);
+  delete process.env.VERCEL;
 });
