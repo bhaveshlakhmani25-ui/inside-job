@@ -1,6 +1,6 @@
 // The back office: the dark side of the building, where the code does its work. It is told what
 // happened and shows only that. It decides nothing.
-import { U, at, box, onLeftFace, onRightFace, poly, pts, svg, words } from '/scene.js';
+import { U, at, box, onLeftFace, onRightFace, placed, poly, pts, svg, words } from '/scene.js';
 
 const money = (n) => `$${Number(n).toLocaleString('en-US')}`;
 const title = (s) => s[0].toUpperCase() + s.slice(1);
@@ -76,8 +76,8 @@ function room() {
   for (let i = 0; i < W; i += 2) for (let j = 0; j < D; j += 2) if ((i + j) % 4) slabs.push(flat('#1b2422', i, j, Math.min(2, W - i), Math.min(2, D - j)));
   const bricks = (long) => [...Array(11)].map((_, r) => path(`M0 ${8 + r * 14}H${long}${[...Array(Math.floor(long / 34))].map((_, c) => `M${c * 34 + (r % 2) * 17} ${8 + r * 14}v14`).join('')}`, { class: 'u-brick' }));
   const [cx, cy] = at(3.2, 5.5);
-  return svg('g', {},
-    svg('polygon', { points: pts([0.3, D + 0.5, -0.5], [W + 0.4, D + 0.5, -0.5], [W + 0.5, 0.4, -0.5], [4, 3, -0.5]), fill: '#17382a', opacity: 0.3, filter: 'url(#u-blur)' }),
+  return placed(svg('g', {},
+    svg('polygon', { points: pts([0.3, D + 0.5, -0.5], [W + 0.4, D + 0.5, -0.5], [W + 0.5, 0.4, -0.5], [4, 3, -0.5]), class: 'ground', fill: '#17382a', opacity: 0.22, filter: 'url(#u-blur)' }),
     svg('defs', {}, svg('filter', { id: 'u-blur', x: '-20%', y: '-20%', width: '140%', height: '150%' }, svg('feGaussianBlur', { stdDeviation: 16 })),
       svg('clipPath', { id: 'u-lens' }, svg('circle', { cx: 2.7 * U / 2, cy: 82, r: 41 })), svg('clipPath', { id: 'u-opening' }, rect(20, 40, 94, 103)),
       svg('radialGradient', { id: 'u-iris' }, stop(0.1, '#e9fbff', 1), stop(0.45, '#6fc6e8', 1), stop(1, '#164a5e', 1)),
@@ -96,7 +96,7 @@ function room() {
     // a drain and what has run towards it
     flat('#050807', 5.0, 6.1, 0.9, 0.7), ...[0, 1, 2, 3].map((i) => flat('#36423e', 5.08 + i * 0.22, 6.15, 0.08, 0.6)),
     path(`M${at(3.9, 6.6).join(' ')}q40 -26 86 -10q30 12 8 26q-44 16 -80 4q-26 -8 -14 -20z`, { fill: '#0c1312', opacity: 0.85 }),
-    svg('ellipse', { class: 'u-pool', cx, cy, rx: 150, ry: 78 }));
+    svg('ellipse', { class: 'u-pool', cx, cy, rx: 150, ry: 78 })), { slab: { slab: ['#212b29', '#0a0e0d', '#070a0a'], wall: ['#3a4643', '#33413d', '#141b1a'] } });
 }
 
 function chair() {
@@ -107,7 +107,7 @@ function chair() {
 
 function bulb() {
   const [x, y] = at(3.2, 5.5, 3.5);
-  return svg('g', { transform: `translate(${x} ${y})` }, svg('g', { class: 'u-bulb' }, path('M0 -60V52', { stroke: '#050807', 'stroke-width': 3 }), path('M-9 66L-96 196q96 44 192 0L9 66z', { class: 'u-beam' }), path('M-15 60q15 -18 30 0z', { fill: '#2c3634' }), svg('circle', { class: 'u-glass', cy: 65, r: 8 })));
+  return placed(svg('g', { transform: `translate(${x} ${y})` }, svg('g', { class: 'u-bulb' }, path('M0 -60V52', { stroke: '#050807', 'stroke-width': 3 }), path('M-9 66L-96 196q96 44 192 0L9 66z', { class: 'u-beam' }), path('M-15 60q15 -18 30 0z', { fill: '#2c3634' }), svg('circle', { class: 'u-glass', cy: 65, r: 8 }))), { at3: [3.2, 5.5, 3.5] });
 }
 
 /** Draws the room into `root` and its four readings, in words, into `notes`. */

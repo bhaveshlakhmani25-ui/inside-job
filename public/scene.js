@@ -6,7 +6,15 @@ const U = 54; // pixels per floor unit
 const COS = Math.cos(Math.PI / 6);
 /** Floor coordinates to screen: x runs down-right, y runs down-left, z is up. */
 const at = (x, y, z = 0) => [(x - y) * COS * U, (x + y) * 0.5 * U - z * U];
-const pts = (...list) => list.map((p) => at(...p).map((n) => n.toFixed(1)).join(',')).join(' ');
+/** The points in space behind every outline drawn, so the building can be turned as a solid (turn.js). */
+const solids = new Map();
+const pts = (...list) => {
+  const flat = list.map((p) => at(...p).map((n) => n.toFixed(1)).join(',')).join(' ');
+  solids.set(flat, list.map(([x, y, z = 0]) => [x, y, z]));
+  return flat;
+};
+/** Notes where a drawing sits in space. */
+const placed = (node, where) => Object.assign(node, where);
 
 function svg(tag, attrs = {}, ...children) {
   const node = document.createElementNS(NS, tag);
@@ -18,21 +26,21 @@ const poly = (fill, ...list) => svg('polygon', { points: pts(...list), fill, str
 
 /** A box standing on z with its three visible faces: top, left (+y) and right (+x). */
 function box(x, y, z, w, d, h, [top, left, right], attrs = {}) {
-  return svg('g', attrs,
+  return placed(svg('g', attrs,
     poly(left, [x, y + d, z], [x + w, y + d, z], [x + w, y + d, z + h], [x, y + d, z + h]),
     poly(right, [x + w, y, z], [x + w, y + d, z], [x + w, y + d, z + h], [x + w, y, z + h]),
     poly(top, [x, y, z + h], [x + w, y, z + h], [x + w, y + d, z + h], [x, y + d, z + h]),
-    svg('polyline', { class: 'edge', points: pts([x, y + d, z + h], [x + w, y + d, z + h], [x + w, y, z + h]) }));
+    svg('polyline', { class: 'edge', points: pts([x, y + d, z + h], [x + w, y + d, z + h], [x + w, y, z + h]) })), { box3: [x, y, z, w, d, h, [top, left, right]] });
 }
 /** A group whose own axes lie on a left-facing (+y) wall: x along the wall, y down it, in pixels. */
 function onLeftFace(x, y, z, ...children) {
   const [X, Y] = at(x, y, z);
-  return svg('g', { transform: `matrix(${COS} .5 0 1 ${X} ${Y})` }, ...children);
+  return placed(svg('g', { transform: `matrix(${COS} .5 0 1 ${X} ${Y})` }, ...children), { face3: { left: true, at: [x, y, z] } });
 }
 /** The same for a wall that faces right (+x). */
 function onRightFace(x, y, z, ...children) {
   const [X, Y] = at(x, y, z);
-  return svg('g', { transform: `matrix(${COS} -.5 0 1 ${X} ${Y})` }, ...children);
+  return placed(svg('g', { transform: `matrix(${COS} -.5 0 1 ${X} ${Y})` }, ...children), { face3: { left: false, at: [x, y, z] } });
 }
 const words = (text, attrs) => svg('text', attrs, text);
 
@@ -106,18 +114,18 @@ function clerk(id) {
 
 /** A banker's lamp. */
 function lamp(x, y) {
-  return svg('g', { class: 'lamp', transform: `translate(${at(x, y, 0.92)})` },
+  return placed(svg('g', { class: 'lamp', transform: `translate(${at(x, y, 0.92)})` },
     svg('ellipse', { cx: 0, cy: 0, rx: 10, ry: 5, fill: BRASS }), svg('path', { d: 'M0 -1 V-34', stroke: BRASS, 'stroke-width': 3.5 }),
     svg('path', { class: 'cone', d: 'M-18 -27 L18 -17 L30 8 L-26 2 Z' }),
-    svg('g', { transform: 'skewY(16)' }, svg('path', { class: 'shade', d: 'M-20 -27 q0 -15 20 -15 q20 0 20 15 z' }), svg('path', { d: 'M-13 -33 q3 -6 11 -6', fill: 'none', stroke: '#fff', 'stroke-width': 2, 'stroke-linecap': 'round', opacity: 0.6 })));
+    svg('g', { transform: 'skewY(16)' }, svg('path', { class: 'shade', d: 'M-20 -27 q0 -15 20 -15 q20 0 20 15 z' }), svg('path', { d: 'M-13 -33 q3 -6 11 -6', fill: 'none', stroke: '#fff', 'stroke-width': 2, 'stroke-linecap': 'round', opacity: 0.6 }))), { at3: [x, y, 0.92] });
 }
 
 /** Leaves on stems in a pot. */
 function plant(x, y, size = 1) {
   const leaves = [-62, 58, -38, 36, -16, 14, 0].map((a, i) => svg('path', { d: `M0 0 q-13 -${22 + i * 3} 0 -${46 + i * 6} q13 ${22 + i * 3} 0 ${46 + i * 6}`, fill: ['#3f8a63', '#57a57b', '#2f7452'][i % 3], transform: `rotate(${a})` }));
-  return svg('g', { transform: `translate(${at(x, y)}) scale(${size})` }, svg('ellipse', { cx: 6, cy: 3, rx: 34, ry: 15, fill: 'url(#shadow)' }),
+  return placed(svg('g', { transform: `translate(${at(x, y)}) scale(${size})` }, svg('ellipse', { cx: 6, cy: 3, rx: 34, ry: 15, fill: 'url(#shadow)' }),
     svg('path', { d: 'M-17 -32 h34 l-5 32 q-12 7 -24 0 z', fill: '#e7eeea' }), svg('path', { d: 'M4 -32 h13 l-5 32 q-4 3 -9 3.5 z', fill: '#c3d0c8' }), svg('ellipse', { cx: 0, cy: -32, rx: 17, ry: 7, fill: '#6b5239' }),
-    svg('g', { class: 'leaves', transform: 'translate(0 -32)' }, ...leaves));
+    svg('g', { class: 'leaves', transform: 'translate(0 -32)' }, ...leaves)), { at3: [x, y, 0], size });
 }
 
 /** A sofa and a low table, for customers with patience. */
@@ -131,7 +139,7 @@ function lounge() {
 
 const PROPS = {
   support: ({ x, y }) => svg('g', {}, box(x + 0.5, y + 0.05, 0.92, 0.34, 0.3, 0.1, ['#e05545', '#b53c2f', '#8d2c22']), box(x + 0.44, y + 0.12, 1.02, 0.46, 0.13, 0.08, ['#f0705f', '#c04a3b', '#97382c'])),
-  sales: ({ x, y }) => svg('g', {}, box(x + 0.55, y + 0.05, 0.92, 0.24, 0.24, 0.24, ['#f6f3e4', '#d9d5c0', '#c2bda5']), svg('path', { d: `M${at(x + 0.67, y + 0.17, 1.16).join(' ')} c-14 -14 -18 -28 -6 -36 c2 12 8 18 6 36 c0 -18 10 -26 18 -26 c2 14 -6 22 -18 26`, fill: '#57a57b' })),
+  sales: ({ x, y }) => svg('g', {}, box(x + 0.55, y + 0.05, 0.92, 0.24, 0.24, 0.24, ['#f6f3e4', '#d9d5c0', '#c2bda5']), placed(svg('g', { transform: `translate(${at(x + 0.67, y + 0.17, 1.16)})` }, svg('path', { d: 'M0 0 c-14 -14 -18 -28 -6 -36 c2 12 8 18 6 36 c0 -18 10 -26 18 -26 c2 14 -6 22 -18 26', fill: '#57a57b' })), { at3: [x + 0.67, y + 0.17, 1.16] })),
   ops: ({ x, y }) => svg('g', {}, box(x + 0.42, y - 0.02, 0.92, 0.46, 0.4, 0.34, ['#d9a866', '#b98746', '#966b34']), box(x + 0.5, y + 0.04, 1.26, 0.3, 0.28, 0.22, ['#e2b67a', '#c39251', '#a0743b'])),
   finance: ({ x, y }) => svg('g', {}, ...[0, 1, 2].map((i) => box(x + 0.5, y + 0.05, 0.92 + i * 0.07, 0.32, 0.22, 0.05, ['#9fe0b4', '#5fae7f', '#458a62']))),
 };
@@ -233,8 +241,8 @@ function room() {
     svg('path', { d: 'M0 90 V58 h9 v-9 h12 v15 h8 v-24 h13 v18 h8 v-8 h10 V90 z', fill: '#8fb4bf', opacity: 0.55 }), svg('ellipse', { class: 'cloud', cx: 14, cy: 20, rx: 15, ry: 5, fill: '#fff' }),
     svg('path', { d: 'M30 0V90M0 34H60', stroke: '#fff', 'stroke-width': 3 }), svg('rect', { width: 60, height: 90, fill: 'none', stroke: '#fff', 'stroke-width': 5 }));
   const sun = (y) => poly('url(#sun)', [0.1, y, 0], [0.1, y - 1.1, 0], [4.6, y - 0.3, 0], [4.6, y + 0.8, 0]);
-  return svg('g', {}, DEFS(),
-    svg('polygon', { points: pts([0.3, D + 0.5, -0.5], [W + 0.4, D + 0.5, -0.5], [W + 0.5, 0.4, -0.5], [4, 3, -0.5]), fill: '#17382a', opacity: 0.22, filter: 'url(#blur)' }),
+  return placed(svg('g', {}, DEFS(),
+    svg('polygon', { points: pts([0.3, D + 0.5, -0.5], [W + 0.4, D + 0.5, -0.5], [W + 0.5, 0.4, -0.5], [4, 3, -0.5]), class: 'ground', fill: '#17382a', opacity: 0.22, filter: 'url(#blur)' }),
     poly('#b3c7bc', [0, D, 0], [W, D, 0], [W, D, -0.22], [0, D, -0.22]), poly('#9bb2a6', [W, 0, 0], [W, D, 0], [W, D, -0.22], [W, 0, -0.22]),
     flat('#f8fbf9', 0, 0, W, D), ...tiles,
     flat('#c4d8cd', 0.95, 2.72, 7.9, 0.76), svg('polygon', { class: 'trim', points: pts([1.05, 2.8, 0], [8.75, 2.8, 0], [8.75, 3.4, 0], [1.05, 3.4, 0]) }),
@@ -251,10 +259,10 @@ function room() {
     onRightFace(0, 7.2, 2.3, svg('rect', { width: 1.2 * U, height: 2.3 * U, fill: '#2b5a45' }), svg('rect', { x: 6, y: 6, width: 1.2 * U - 12, height: 2.3 * U - 6, fill: 'url(#sky)' }), svg('rect', { x: 6, y: 1.72 * U, width: 1.2 * U - 12, height: 0.58 * U, fill: '#2b5a45' }), svg('path', { d: 'M50 56 V80', stroke: BRASS, 'stroke-width': 4, 'stroke-linecap': 'round' })),
     onLeftFace(2.2, 0, 2.62, words('INSIDE JOB & CO.', { class: 'sign back', x: 2, y: 28 }), words('INSIDE JOB & CO.', { class: 'sign', x: 0, y: 26 })),
     onLeftFace(8.35, 0, 2.78, svg('rect', { width: 104, height: 70, fill: '#fff', stroke: BRASS, 'stroke-width': 4 }), svg('path', { d: 'M12 58 V44 H28 V58 Z M34 58 V34 H50 V58 Z M56 58 V24 H72 V58 Z M78 58 V13 H92 V58 Z', fill: '#a5c3b4' }),
-      svg('g', { class: 'poster' }, svg('rect', { x: 2, y: 2, width: 100, height: 66, fill: '#fff' }), words('NEVER TRUST', { x: 52, y: 32, class: 'poster-text' }), words('A CLAIM', { x: 52, y: 55, class: 'poster-text' }))), clock());
+      svg('g', { class: 'poster' }, svg('rect', { x: 2, y: 2, width: 100, height: 66, fill: '#fff' }), words('NEVER TRUST', { x: 52, y: 32, class: 'poster-text' }), words('A CLAIM', { x: 52, y: 55, class: 'poster-text' }))), clock()), { slab: { slab: ['#f8fbf9', '#b3c7bc', '#9bb2a6'], wall: ['#ffffff', '#dfeae4', '#cfddd5'] } });
 }
 
-export { U, at, box, onLeftFace, onRightFace, poly, pts, svg, words };
+export { U, at, box, placed, solids, onLeftFace, onRightFace, poly, pts, svg, words };
 
 export function createScene(root) {
   const still = matchMedia('(prefers-reduced-motion:reduce)');
@@ -294,6 +302,7 @@ export function createScene(root) {
   const translate = (node, [x, y]) => node.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)})`);
   function stand(actor, [x, y]) {
     actor.at = [x, y];
+    actor.node.at3 = [x, y, 0];
     translate(actor.node, at(x, y));
     sort(actor.node, x + y);
   }
