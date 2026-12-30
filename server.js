@@ -27,7 +27,7 @@ createServer(async (req, res) => {
   if (!file) return res.writeHead(404).end('not found');
   try {
     const content = await readFile(new URL(`./public/${file[0]}`, import.meta.url));
-    res.writeHead(200, { 'content-type': file[1] }).end(content);
+    res.writeHead(200, { 'content-type': file[1], 'cache-control': 'no-cache' }).end(content);
   } catch {
     res.writeHead(404).end('not found');
   }
