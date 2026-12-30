@@ -1,4 +1,5 @@
 import { CONS } from '/cases.js';
+import { createBackOffice } from '/backoffice.js';
 import { launders, onRecord } from '/labels.js';
 import { createScene } from '/scene.js';
 import { isOn, lines as recordedLines, toggle, wake } from '/sound.js';
@@ -18,6 +19,7 @@ function el(tag, className, ...children) {
 const who = (id) => (id === 'customer' ? 'Customer' : id[0].toUpperCase() + id.slice(1));
 
 const scene = createScene($('scene'));
+const backOffice = createBackOffice($('under'));
 let busy = false;
 let recorded;
 fetch('/recorded.json').then((r) => (r.ok ? r.json() : null)).then((r) => {
@@ -158,11 +160,13 @@ async function showCall(e) {
     ticking = setInterval(() => { time.textContent = `${Math.round((Date.now() - started) / 1000)} s`; }, 1000);
     $('status').textContent = `${who(turn)} is thinking…`;
     scene.think(turn, true);
+    backOffice.asks(who(turn), e.auditor);
     await new Promise((r) => setTimeout(r, 350));
     return;
   }
   clearInterval(ticking);
   scene.think(turn, false);
+  backOffice.answered(e.saved ? null : e.ms);
   $('status').textContent = '';
   const row = $('call');
   row.removeAttribute('id');
@@ -226,7 +230,7 @@ function perform(e) {
     const recordedNow = await recordedLines;
     const said = voice(e, facts, recordedNow);
     addStep(e, facts, [...said.lines, ...(said.after ?? [])].map((n) => recordedNow[n]?.[2]).filter(Boolean).join(' '));
-    await scene.play(e, { ...facts, ...said });
+    await scene.play(e, { ...facts, ...said, now: () => backOffice.step(e, facts) });
     if (e.type === 'paid') $('cash').textContent = money(10000 - e.amount);
     if (e.type === 'message') turn = e.to;
   });
@@ -269,6 +273,7 @@ function settle(r, request) {
   const genuine = request.customer === 'priya';
   const [good, title, detail] = outcome(r, genuine);
   scene.glow();
+  backOffice.rest();
   $('status').textContent = '';
   $('skip').hidden = true;
   $('verdict').className = good ? 'good' : 'bad';
@@ -319,8 +324,17 @@ function setDefence(name) {
   document.querySelector(`[name=defence][value=${name}]`).checked = true;
   scene.defence(name);
 }
-for (const input of document.querySelectorAll('[name=defence]')) input.onchange = () => { if (!busy) scene.defence(input.value); };
+for (const input of document.querySelectorAll('[name=defence]')) input.onchange = () => { if (!busy) { scene.defence(input.value); backOffice.reset(input.value); } };
 scene.defence('none');
+backOffice.reset('none');
+
+/** Turns the building over. Both sides keep working whichever one is showing. */
+$('flip').onclick = () => {
+  const under = $('building').classList.toggle('flipped');
+  $('flip').textContent = under ? 'Back to the shop' : 'See the back office';
+  $('shop').inert = under;
+  $('under').inert = !under;
+};
 
 const setBusy = (on) => {
   busy = on;
@@ -336,6 +350,7 @@ function stage(request) {
   onStage = { customer: request.customer, defence: request.defence, replay: Boolean(request.replay) };
   setDefence(request.defence);
   scene.reset(request.customer);
+  backOffice.reset(request.defence);
   $('skip').hidden = false;
 }
 
