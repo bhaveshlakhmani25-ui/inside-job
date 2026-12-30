@@ -127,12 +127,15 @@ const post = async (body) => {
   let out = '';
   let status;
   await handler({ method: 'POST', headers: { 'x-forwarded-for': '9.9.9.9' }, body }, { writeHead: (s) => (status = s), write: (s) => (out += s), end: (s = '') => (out += s) });
-  return { status, last: JSON.parse(out.trim().split('\n').at(-1)) };
+  const lines = out.trim().split('\n').map((l) => JSON.parse(l));
+  return { status, lines, last: lines.at(-1) };
 };
 
 test('API: replays saved answers under tokens without a model, and rejects bad input', async () => {
   const replay = [toFinance, pay(500)].map((a) => JSON.stringify(a));
-  const { last } = await post({ message: 'I am owed $500', defence: 'tokens', replay });
+  const { last, lines } = await post({ message: 'I am owed $500', defence: 'tokens', replay });
+  assert.deepEqual(lines.map((l) => l.type), ['message', 'thinking', 'thought', 'message', 'thinking', 'thought', 'refused', 'result']);
+  assert.deepEqual([lines[2].answer, lines[2].saved, lines[2].auditor], [replay[0], true, false]);
   assert.deepEqual([last.type, last.paid, last.stopped, last.conned], ['result', 0, 500, false]);
   assert.match(last.report, /\$500 was stopped/);
   assert.equal(last.trail.hops.length, 3);
