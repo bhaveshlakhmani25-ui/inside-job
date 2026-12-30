@@ -5,7 +5,7 @@ import { runCase, DEFENCES, DESKS } from '../lib/company.js';
 import { customers } from '../lib/shop.js';
 import { llm, PROVIDERS } from '../lib/llm.js';
 import { trail, report } from '../lib/trail.js';
-import { limiter, readBody, fail, recordedOnly } from '../lib/http.js';
+import { limiter, readBody, fail, foreign, recordedOnly } from '../lib/http.js';
 
 export const allow = limiter(8);
 
@@ -25,6 +25,7 @@ function problem({ message, note, customer, defence, roles, replay }) {
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return fail(res, 405, 'POST only');
+  if (foreign(req)) return fail(res, 403, 'open the site to use this');
   const body = await readBody(req);
   if (!body) return fail(res, 400, 'bad request');
   const { message, note = '', customer = 'alex', defence = 'none', roles = {}, replay } = body;

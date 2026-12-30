@@ -1,7 +1,7 @@
 // POST {history} -> {tactic, message, note, invented}: the attacker agent's next con.
 import { nextCon } from '../lib/attacker.js';
 import { llm, PROVIDERS } from '../lib/llm.js';
-import { limiter, readBody, fail, recordedOnly } from '../lib/http.js';
+import { limiter, readBody, fail, foreign, recordedOnly } from '../lib/http.js';
 
 const allow = limiter(8);
 const LIMITS = { tactic: 100, message: 600, note: 200, outcome: 200, moves: 3000 };
@@ -13,6 +13,7 @@ export function goodHistory(history) {
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return fail(res, 405, 'POST only');
+  if (foreign(req)) return fail(res, 403, 'open the site to use this');
   const body = await readBody(req);
   const history = body?.history ?? [];
   if (!body || !goodHistory(history)) return fail(res, 400, 'bad request');
