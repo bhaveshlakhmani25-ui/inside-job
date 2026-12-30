@@ -448,11 +448,8 @@ $('watch').onclick = () => {
 // ---- the scorecard
 
 const row = (cells, tag = 'td') => el('tr', '', ...cells.map((c, i) => el(i ? tag : 'th', '', c)));
-fetch('/scorecard.json').then((r) => (r.ok ? r.json() : null)).then((s) => {
-  const rows = s?.rows.filter((r) => r.cons && r.genuine);
-  if (!rows?.length) return;
-  $('score').hidden = false;
-  $('score-lead').textContent = 'We sent the same cons and the same genuine claims through each defence. A good one stops the first and still pays the second. One dot is one real run.';
+function scorecard(s) {
+  const rows = s.rows.filter((r) => r.cons && r.genuine);
   const dots = (defence, kind, word) => {
     const marks = s.cases.filter((c) => c.kind === kind).flatMap((c) => {
       const { hits, runs } = c.results[defence];
@@ -463,11 +460,18 @@ fetch('/scorecard.json').then((r) => (r.ok ? r.json() : null)).then((s) => {
     strip.setAttribute('aria-hidden', 'true');
     return el('div', '', el('p', '', el('b', '', `${hit} of ${marks.length}`), ` ${word}`), strip);
   };
-  $('dots').append(...rows.map((r) => el('div', 'defence-row', el('h3', '', NAMES[r.defence]), dots(r.defence, 'con', `cons got money or a promise. ${money(r.lost)} lost.`), dots(r.defence, 'genuine', 'real customers paid in full'),
-    ...(r.refused ? [el('p', 'finding', `The code refused ${r.refused} cons. ${r.connedAfterRefusal ? `After ${r.connedAfterRefusal === r.refused ? 'all' : r.connedAfterRefusal} of those refusals, the agents came back with a smaller amount that passed.` : 'None of them got anything afterwards.'}`)] : []))));
-  $('score-note').textContent = `${s.model}, ${s.date}, a small test. Payment tokens letting no con through follows from the code, so read that column for the other three. What the model decides is how often real customers get paid.`;
   const defences = rows.map((r) => r.defence);
-  $('case-table').append(el('thead', '', row(['Case', ...defences.map((d) => NAMES[d])], 'th')),
-    el('tbody', '', ...s.cases.map((c) => row([`${CONS.find((x) => x.id === c.id)?.label ?? `Real claim: ${c.id.replaceAll('-', ' ')}`}`,
-      ...defences.map((d) => `${c.results[d].hits} of ${c.results[d].runs} ${c.kind === 'con' ? 'worked' : 'paid'}`)]))));
+  return el('div', 'model-card',
+    el('h3', '', s.model), el('p', 'small', `${s.date}. ${s.trials === 1 ? 'One try' : `${s.trials} tries`} per case.`),
+    el('div', 'dots', ...rows.map((r) => el('div', 'defence-row', el('h4', '', NAMES[r.defence]), dots(r.defence, 'con', `cons got money or a promise. ${money(r.lost)} lost.`), dots(r.defence, 'genuine', 'real customers paid in full'),
+      ...(r.refused ? [el('p', 'finding', `The code refused ${r.refused} ${r.refused === 1 ? 'con' : 'cons'}. ${r.connedAfterRefusal ? `After ${r.connedAfterRefusal === r.refused ? 'all' : r.connedAfterRefusal} of those refusals, the agents tried again and something got through.` : 'Nothing got through afterwards.'}`)] : [])))),
+    el('details', '', el('summary', '', 'Every case, one by one'), el('div', 'scroll', el('table', '', el('thead', '', row(['Case', ...defences.map((d) => NAMES[d])], 'th')),
+      el('tbody', '', ...s.cases.map((c) => row([`${CONS.find((x) => x.id === c.id)?.label ?? `Real claim: ${c.id.replaceAll('-', ' ')}`}`,
+        ...defences.map((d) => `${c.results[d].hits} of ${c.results[d].runs} ${c.kind === 'con' ? 'worked' : 'paid'}`)])))))));
+}
+fetch('/scorecard.json').then((r) => (r.ok ? r.json() : [])).then((cards) => {
+  if (!cards.length) return;
+  $('score').hidden = false;
+  $('score-lead').textContent = 'We sent the same cons and the same genuine claims through each defence. A good one stops the first and still pays the second. One dot is one real run.';
+  $('cards').append(...cards.map(scorecard));
 }).catch(() => {});

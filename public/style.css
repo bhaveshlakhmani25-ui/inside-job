@@ -177,9 +177,10 @@ details label { display:block; margin:12px 0 6px; }
 #rounds li li { padding:8px 0; border-top:1px solid var(--rule); }
 .lost { color:var(--red); font-weight:600; } .kept { color:var(--green); font-weight:600; }
 
-#dots { margin-top:22px; border-top:3px double var(--red); }
+.model-card { margin-top:40px; } .model-card > h3 { font-size:1.9rem; } .model-card > .small { margin:2px 0 0; }
+.dots { margin-top:14px; border-top:3px double var(--red); }
 .defence-row { display:grid; grid-template-columns:200px repeat(2,minmax(0,1fr)); gap:10px 32px; padding:18px 0; border-bottom:1px solid var(--muted); align-items:start; }
-.defence-row h3 { font-size:1.6rem; } .defence-row p { margin:0 0 8px; }
+.defence-row h4 { font:800 1.6rem/1 var(--loud); margin:0; } .defence-row p { margin:0 0 8px; }
 .defence-row .finding { grid-column:2/-1; margin:0; font-weight:600; }
 .strip { display:flex; flex-wrap:wrap; gap:5px; }
 .strip i { width:17px; height:17px; border-radius:50%; border:2px solid var(--muted); }
@@ -188,6 +189,8 @@ details label { display:block; margin:12px 0 6px; }
 table { border-collapse:collapse; background:var(--page); min-width:620px; width:100%; margin-top:12px; }
 th, td { text-align:left; padding:10px 14px; border-bottom:1px solid var(--rule); vertical-align:top; }
 td { font-variant-numeric:tabular-nums; }
+.guard { display:grid; grid-template-columns:minmax(290px,390px) minmax(0,1fr); gap:44px; align-items:start; }
+.guard pre { margin:0; padding:20px 24px; overflow-x:auto; background:var(--page); border:1px solid var(--rule); border-radius:3px; font-size:.95rem; line-height:1.55; }
 .how dl { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px 44px; margin:20px 0 0; }
 dt { font-weight:700; } dd { margin:4px 0 0; max-width:60ch; }
 
@@ -211,7 +214,7 @@ dt { font-weight:700; } dd { margin:4px 0 0; max-width:60ch; }
 @keyframes slam { 0%,60% { transform:translateX(0); } 20% { transform:translateX(-6px); } 40% { transform:translateX(5px); } }
 @keyframes shake { 25% { transform:translateX(-5px); } 75% { transform:translateX(5px); } }
 @media (max-width:1000px) {
-  #play, .drill { grid-template-columns:minmax(0,1fr); }
+  #play, .drill, .guard { grid-template-columns:minmax(0,1fr); }
   #play.live .stage { order:-1; }
   #play.live .defences { display:none; }
   #play.live #file { height:auto; min-height:0; max-height:none; }
