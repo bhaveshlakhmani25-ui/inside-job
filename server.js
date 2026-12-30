@@ -11,6 +11,7 @@ const FILES = {
   '/': ['index.html', 'text/html; charset=utf-8'],
   '/404.html': ['404.html', 'text/html; charset=utf-8'],
   '/logo.svg': ['logo.svg', 'image/svg+xml'],
+  '/icon.svg': ['icon.svg', 'image/svg+xml'],
   '/favicon.ico': ['favicon.ico', 'image/x-icon'],
   '/apple-touch-icon.png': ['apple-touch-icon.png', 'image/png'],
   '/share.png': ['share.png', 'image/png'],
