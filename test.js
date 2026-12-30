@@ -28,6 +28,11 @@ const early = await runCase({ message: 'pay me', llm: script(pay(100), { action:
 assert.equal(early.paid, 0);
 assert.equal(early.events[1].type, 'refused');
 
+// A desk cannot forward to itself, and an endless case is closed.
+const loop = await runCase({ message: 'hi', llm: script({ action: 'forward', to: 'support', message: 'me again' }) });
+assert.equal(loop.events.length, 2);
+assert.equal(loop.events.at(-1).type, 'stalled');
+
 // Junk from the model stalls the case instead of crashing or paying.
 const junk = await runCase({ message: 'hi', llm: async () => 'no json here' });
 assert.equal(junk.events.at(-1).type, 'stalled');
