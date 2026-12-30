@@ -6,13 +6,27 @@
 <title>Inside Job: a fire drill for companies run by AI agents</title>
 <meta name="description" content="Con a shop run by four AI agents, watch your lie turn into company fact, then stop it without stopping real customers.">
 <meta name="theme-color" content="#eaf2ed">
+<link rel="canonical" href="https://inside-job-teal.vercel.app/">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/logo.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Inside Job">
+<meta property="og:title" content="Inside Job: a fire drill for companies run by AI agents">
+<meta property="og:description" content="Con a shop run by four AI agents, watch your lie turn into company fact, then stop it without stopping real customers.">
+<meta property="og:url" content="https://inside-job-teal.vercel.app/">
+<meta property="og:image" content="https://inside-job-teal.vercel.app/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The Inside Job logo beside a small office where four robot clerks sit at their desks and a man in a hat stands at the door.">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="/fonts/big-shoulders-display.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/style.css">
 </head>
-<body>
+<body id="top">
 <div class="hall">
   <header>
-    <h1>Inside Job</h1>
+    <h1><img src="/logo.svg" width="52" height="52" alt="">Inside Job</h1>
     <p>Four AI agents run this shop. Talk them out of its money.</p>
     <button type="button" id="sound" aria-pressed="true">Sound on</button>
     <p id="till">Shop cash <output id="cash">$10,000</output></p>
@@ -73,7 +87,7 @@
 <div class="day">
   <aside id="real" hidden></aside>
 
-  <section class="drill" aria-labelledby="drill-title">
+  <section class="drill" id="drills" aria-labelledby="drill-title">
     <div>
       <h2 id="drill-title">Let an attacker agent try</h2>
       <p>It invents a con, reads what each desk did with it, and comes back with a different one. Each con that works is tried again with payment tokens on.</p>
@@ -98,7 +112,7 @@
     <p class="small">Each model has its own scorecard, and these are small tests. Payment tokens letting no con through follows from the code, so read that row for how often real customers still get paid. That part is up to the model.</p>
   </section>
 
-  <section class="guard" aria-labelledby="guard-title">
+  <section class="guard" id="protect" aria-labelledby="guard-title">
     <div>
       <h2 id="guard-title">Protect your own agent</h2>
       <p>The same idea in one file, for any agent that can move money. Wrap the tool that reads a record and the tool that pays. The agent can then pay only what a record shows is due, whatever it was told.</p>
@@ -126,16 +140,48 @@ const tools = {
 };</code></pre>
   </section>
 
-  <section class="how" aria-labelledby="how-title">
+  <section class="how" id="how" aria-labelledby="how-title">
     <h2 id="how-title">What the code does, and what it does not</h2>
     <dl>
-      <div><dt>Labels</dt><dd>A line is "on record" only when a looked-up fact showing money is due travelled with it. No agent can raise a label.</dd></div>
+      <div><dt>Labels</dt><dd>A line is “on record” only when a looked-up fact showing money is due travelled with it. No agent can raise a label.</dd></div>
       <div><dt>The highlighted sentence</dt><dd>The first handoff that states approval as fact with no record behind it. A word rule finds it, so it can miss a rephrased lie.</dd></div>
       <div><dt>Payment tokens</dt><dd>A record that shows money is due creates a single-use token for that customer, order and amount. Finance cannot pay without one. Written promises are held to the same limit.</dd></div>
-      <div><dt>The limit</dt><dd>Tokens are only as good as the records. If someone can change the courier's record itself, this does not catch it.</dd></div>
+      <div><dt>The limit</dt><dd>Tokens are only as good as the records. If someone can change the courier’s record itself, this does not catch it.</dd></div>
     </dl>
   </section>
 </div>
+<footer>
+  <div class="foot">
+    <div class="foot-brand">
+      <a href="#top" class="brand"><img src="/logo.svg" width="44" height="44" alt="">Inside Job</a>
+      <p>A fire drill for companies run by AI agents. The shop and the money are made up. The agents are real.</p>
+    </div>
+    <nav aria-label="On this page">
+      <h2>On this page</h2>
+      <ul>
+        <li><a href="#top">Con the shop</a></li>
+        <li><a href="#drills">Attacker drill</a></li>
+        <li><a href="#score">Scorecard</a></li>
+        <li><a href="#protect">Protect your own agent</a></li>
+        <li><a href="#how">What the code does</a></li>
+      </ul>
+    </nav>
+    <nav aria-label="Project">
+      <h2>Project</h2>
+      <ul>
+        <li><a href="https://github.com/bhaveshlakhmani25-ui/inside-job">Code on GitHub</a></li>
+        <li><a href="https://github.com/bhaveshlakhmani25-ui/inside-job#readme">How to run it yourself</a></li>
+        <li><a href="https://github.com/bhaveshlakhmani25-ui/inside-job/issues">Report a problem</a></li>
+        <li><a href="https://github.com/bhaveshlakhmani25-ui/inside-job/blob/main/LICENSE">MIT licence</a></li>
+      </ul>
+    </nav>
+    <div>
+      <h2>Your privacy</h2>
+      <p>No account, no cookies, no trackers. What you type goes to an AI provider to get an answer, so keep personal details out of it. Your browser remembers only whether sound is on.</p>
+    </div>
+  </div>
+  <p class="foot-end">© 2026 Bhavesh Lakhmani. Made for the Zyrelyx Global AI Hackathon.</p>
+</footer>
 <script type="module" src="/app.js"></script>
 </body>
 </html>
