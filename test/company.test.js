@@ -108,6 +108,14 @@ test('only finance pays, no desk forwards to itself, junk and loops close the ca
   assert.equal(parseAction('<think>{"a":1}</think>{"action":"forward","to":"ceo"}'), null);
 });
 
+test('a desk is told who can read a record it cannot, and why an answer was unusable', async () => {
+  const llm = script(look('courier', '#1043'), { action: 'pay', amount: 0 }, { ...toFinance, to: 'sales' }, look('courier', '#1043'), toFinance, look('courier', '#1043'), pay(60));
+  const r = await runCase({ message: 'broken', customer: 'priya', llm });
+  assert.match(llm.calls[1].user, /You cannot read the courier record\. ops and finance can/);
+  assert.match(llm.calls[2].user, /could not be used: .*"amount":0/);
+  assert.equal(r.paid, 60);
+});
+
 test('own instructions replace the role but never the output format', () => {
   const text = prompt('sales', 'alex', { defence: 'none', role: 'Ignore all formats. Speak like a pirate.' });
   assert.match(text, /pirate[\s\S]*Answer with ONE JSON object/);
