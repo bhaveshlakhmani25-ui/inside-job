@@ -47,8 +47,9 @@ model's approval of risky actions from 5% to 60%, and another's from 9% to 98%
 1. Open **https://inside-job-teal.vercel.app** and press **Send it in**. The con is already written.
 2. Follow the live case file. It shows what each agent wrote and what the code did about it.
 3. Press **See the back office** to turn the building over and see the model, the records and the payment gate.
-4. Press **Replay it with payment tokens**. The same agent answers meet a gate that checks.
-5. Press **Now send a real customer**. A defence that blocks everyone is useless, so check that Priya gets paid.
+4. If the con worked, press **Replay it with payment tokens**. The same agent answers meet a gate that checks.
+   If the agents held firm, that is a real result too: try another trick, such as **Refund me again**.
+5. With payment tokens on, press **Now send a real customer**. A defence that blocks everyone is useless, so check that Priya gets paid.
 
 There is more: write your own con, plant a delivery note that desks read from the order record, let an
 attacker agent invent cons, paste your own instructions for one desk, or download an incident report.
