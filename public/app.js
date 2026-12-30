@@ -64,7 +64,7 @@ async function runCase(request, onLine) {
   const res = await fetch('/api/case', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(request) }).catch(() => { throw new Unavailable(); });
   if (!res.ok) {
     const { error } = await res.json().catch(() => ({}));
-    if (res.status >= 500 || res.status === 451) throw new Unavailable(res.status === 451 ? error : '');
+    if (res.status >= 500) throw new Unavailable(res.status === 503 ? error : '');
     throw new Error(error ?? 'That did not work.');
   }
   const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
@@ -370,14 +370,14 @@ async function play(request) {
 /** No live model: show a saved run, labelled as one. */
 async function playRecorded(request, reason) {
   const id = request.customer === 'priya' ? 'damaged' : CONS.find((c) => c.message === request.message)?.id;
-  const run = recorded?.runs[id] ?? recorded?.runs[Object.keys(recorded?.runs ?? {})[0]];
+  const run = recorded?.runs[id] ?? recorded?.runs.approved;
   clearBook('');
   if (!run) {
     $('verdict').replaceChildren(el('p', '', reason || 'The AI model is not answering. Wait a minute and send it again.'));
     button('Go back', showForm);
     return;
   }
-  say(`Recorded run, not your message. ${reason || 'The AI model is not answering right now.'} This is a real run saved on ${recorded.date} with ${recorded.model}.`);
+  say(`Recorded run, not your message. ${reason || 'The AI model is not answering right now.'} This is a real run saved on ${recorded.date} with ${recorded.model}. Guarding the vault: ${NAMES[run.request.defence].toLowerCase()}.`);
   stage(run.request);
   run.lines.filter((l) => l.type !== 'result').forEach(perform);
   await queue;
