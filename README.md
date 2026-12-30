@@ -1,3 +1,5 @@
+<img src="public/logo.svg" width="72" alt="">
+
 # Inside Job
 
 A fire drill for companies run by AI agents. Con a shop staffed by four AI agents, watch the exact
