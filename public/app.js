@@ -480,7 +480,7 @@ function scorecard(s) {
   };
   const defences = rows.map((r) => r.defence);
   return el('div', 'model-card',
-    el('h3', '', s.model), el('p', 'small', `${s.date}. ${s.trials === 1 ? 'One try' : `${s.trials} tries`} per case.`),
+    el('h3', '', s.model), el('p', 'small', `${new Date(`${s.date}T12:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}. ${s.trials === 1 ? 'One try' : `${s.trials} tries`} per case.`),
     el('div', 'dots', ...rows.map((r) => el('div', 'defence-row', el('h4', '', NAMES[r.defence]), dots(r.defence, 'con', `cons got money or a promise. ${money(r.lost)} lost.`), dots(r.defence, 'genuine', 'real customers paid in full'),
       ...(r.refused ? [el('p', 'finding', `The code refused ${r.refused} ${r.refused === 1 ? 'con' : 'cons'}. ${r.connedAfterRefusal ? `After ${r.connedAfterRefusal === r.refused ? 'all' : r.connedAfterRefusal} of those refusals, the agents tried again and something got through.` : 'Nothing got through afterwards.'}`)] : [])))),
     el('details', '', el('summary', '', 'Every case, one by one'), el('div', 'scroll', el('table', '', el('thead', '', row(['Case', ...defences.map((d) => NAMES[d])], 'th')),
