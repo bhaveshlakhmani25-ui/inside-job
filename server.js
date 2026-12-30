@@ -1,12 +1,20 @@
 // Local server: node server.js. On Vercel, public/ and api/ are served without this file.
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
-import handler from './api/case.js';
+import playCase from './api/case.js';
+import attack from './api/attack.js';
 
-const FILES = { '/': ['index.html', 'text/html; charset=utf-8'], '/recorded.json': ['recorded.json', 'application/json'] };
+const API = { '/api/case': playCase, '/api/attack': attack };
+const FILES = {
+  '/': ['index.html', 'text/html; charset=utf-8'],
+  '/app.js': ['app.js', 'text/javascript; charset=utf-8'],
+  '/style.css': ['style.css', 'text/css; charset=utf-8'],
+  '/recorded.json': ['recorded.json', 'application/json'],
+  '/scorecard.json': ['scorecard.json', 'application/json'],
+};
 
 createServer(async (req, res) => {
-  if (req.url === '/api/case') return handler(req, res);
+  if (Object.hasOwn(API, req.url)) return API[req.url](req, res);
   const file = FILES[req.url.split('?')[0]];
   if (!file) return res.writeHead(404).end('not found');
   try {
