@@ -2,6 +2,7 @@ import { CONS } from '/cases.js';
 import { createBackOffice } from '/backoffice.js';
 import { launders, onRecord } from '/labels.js';
 import { createScene } from '/scene.js';
+import { createTurn } from '/turn.js';
 import { isOn, lines as recordedLines, toggle, wake } from '/sound.js';
 
 const $ = (id) => document.getElementById(id);
@@ -329,10 +330,13 @@ scene.defence('none');
 backOffice.reset('none');
 
 /** Turns the building over. Both sides keep working whichever one is showing. */
+const turnOver = createTurn($('building'), $('scene'), $('under').firstElementChild);
+let under = false;
 $('flip').onclick = () => {
-  const under = $('building').classList.toggle('flipped');
+  under = !under;
   $('flip').textContent = under ? 'Back to the shop' : 'See the back office';
-  $('readings').hidden = !under;
+  $('readings').hidden = true;
+  turnOver(under).then(() => { $('readings').hidden = !under; });
 };
 
 const setBusy = (on) => {
