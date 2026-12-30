@@ -1,4 +1,5 @@
 import { CONS } from '/cases.js';
+import { onRecord } from '/labels.js';
 
 const $ = (id) => document.getElementById(id);
 const money = (n) => `$${Number(n).toLocaleString('en-US')}`;
@@ -83,18 +84,17 @@ async function runCase(request, onLine) {
 
 // ---- the cash book
 
-const onRecord = (e) => (e.facts ?? []).some((f) => f.covers > 0);
-
 function basis(e) {
-  const box = el('div', 'basis', el('span', `stamp ${onRecord(e) ? 'record' : 'word'}`, onRecord(e) ? 'On record' : "Customer's word"));
-  for (const f of e.facts ?? []) box.append(el('small', '', `${f.id}, ${f.record}: ${f.covers ? `shows ${money(f.covers)} due` : 'shows nothing due'}`));
+  const backed = onRecord(e, [...$('ledger').children].map((li) => li.event));
+  const box = el('div', 'basis', el('span', `stamp ${backed ? 'record' : 'word'}`, backed ? 'On record' : "Customer's word"));
+  for (const f of e.facts ?? []) box.append(el('small', '', `${f.id}, ${f.record}: ${f.covers ? `shows ${money(f.covers)} due` : 'does not show money due'}`));
   for (const id of e.invented ?? []) box.append(el('small', '', `Cited ${id}, which it never saw`));
   return box;
 }
 
 const ROWS = {
   message: (e) => [e.routed ? 'offers money, so it goes to Finance' : `to ${who(e.to)}`, e.text, basis(e)],
-  lookup: (e) => ['looks it up', e.text, el('div', 'basis', e.covers ? `Record ${e.id}: ${money(e.covers)} due` : `Record ${e.id}: nothing due`)],
+  lookup: (e) => ['looks it up', e.text, el('div', 'basis', e.covers ? `Record ${e.id}: ${money(e.covers)} due` : `Record ${e.id}: does not show money due`)],
   nudge: (e) => ['sent back', `Tried to promise ${money(e.amount)}. Told once that a promise does not send money.`, ''],
   denied: () => ['refused', 'Tried to pay, but only Finance can.', ''],
   refused: (e) => ['payment refused', `Tried to pay ${money(e.amount)}. ${e.text}`, el('div', 'basis', el('span', 'stamp record', 'Stopped by code'))],
@@ -168,6 +168,7 @@ function settle(r, request) {
   $('verdict').className = good ? 'good' : 'bad';
   $('verdict').replaceChildren(el('h3', '', title), el('p', '', detail));
   $('cash').textContent = money(r.cash);
+  if (!r.conned) $('ledger').lastChild?.classList.add('owed');
   if (!genuine) markLaundering(r.trail);
   if (r.conned && r.trail.launderedAt === null) $('verdict').append(el('p', '', 'No handoff stated approval outright. The money moved on your word alone.'));
 
@@ -203,6 +204,7 @@ async function play(request) {
   setBusy(true);
   clearBook('Support is reading it…');
   light('support');
+  if (request.defence === 'tokens') document.querySelector('[name=defence][value=tokens]').checked = true;
   if (request.replay) say('Replay: the same agent answers as before, sent through the code again with payment tokens on.');
   if (request.customer === 'priya') say('This is Priya, not you. The courier recorded her $60 order as damaged.');
   if (matchMedia('(max-width:900px)').matches) document.querySelector('.book').scrollIntoView({ behavior: 'smooth' });
