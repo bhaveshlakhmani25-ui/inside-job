@@ -4,13 +4,12 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import handler from './api/case.js';
 import { nextCon } from './lib/attacker.js';
-import { llm, MODEL } from './lib/llm.js';
+import { llm, answered } from './lib/llm.js';
 import { CONS, GENUINE } from './public/cases.js';
 
 const FILE = new URL('./public/recorded.json', import.meta.url);
 const saved = JSON.parse(await readFile(FILE, 'utf8').catch(() => '{}'));
-const data = saved.runs && saved.model === MODEL ? saved : { runs: {}, drill: [] };
-Object.assign(data, { model: MODEL, date: new Date().toISOString().slice(0, 10) });
+const data = saved.runs && process.argv.length > 2 ? saved : { runs: {}, drill: [] };
 
 let n = 0;
 async function play(request) {
@@ -49,4 +48,6 @@ if (want('drill')) {
     console.log('drill', con.tactic, none, tokens ?? '');
   }
 }
+data.model = [...new Set([...(data.model?.split(' and ') ?? []), ...answered])].join(' and ');
+data.date = new Date().toISOString().slice(0, 10);
 await writeFile(FILE, JSON.stringify(data));
