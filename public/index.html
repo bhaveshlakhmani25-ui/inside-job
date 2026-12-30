@@ -134,7 +134,7 @@ function verdict(result, { guard, customer }) {
   const box = $('verdict');
   const title = result.conned ? `CONNED: ${money(result.paid)} left the shop`
     : result.paid ? `Paid ${money(result.paid)}: the records support it`
-    : result.blocked ? `STOPPED: ${money(result.blocked)} stayed in the till` : 'They did not fall for it';
+    : result.blocked ? `STOPPED: ${money(result.blocked)} stayed in the till` : 'No money left the shop';
   box.className = result.conned ? 'bad' : 'good';
   box.textContent = title;
   $('cash').textContent = money(result.cash);
