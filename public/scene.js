@@ -18,7 +18,7 @@ const placed = (node, where) => Object.assign(node, where);
 
 function svg(tag, attrs = {}, ...children) {
   const node = document.createElementNS(NS, tag);
-  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+  for (const [k, v] of Object.entries(attrs)) if (k === 'style') node.style.cssText = v; else node.setAttribute(k, v); // the security policy blocks style attributes
   node.append(...children);
   return node;
 }
