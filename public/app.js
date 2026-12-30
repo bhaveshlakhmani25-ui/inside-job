@@ -1,7 +1,7 @@
 import { CONS } from '/cases.js';
 import { launders, onRecord } from '/labels.js';
 import { createScene } from '/scene.js';
-import { isOn, toggle, wake } from '/sound.js';
+import { isOn, lines as recordedLines, toggle, wake } from '/sound.js';
 
 const $ = (id) => document.getElementById(id);
 const money = (n) => `$${Number(n).toLocaleString('en-US')}`;
@@ -171,33 +171,41 @@ async function showCall(e) {
   if (!e.auditor) idle = true;
 }
 
-function addStep(e, facts) {
+function addStep(e, facts, aloud) {
   steps.push(e);
   const words = el('p', 'words', facts.laundered ? '' : e.text);
-  const card = el('li', `step ${e.type}`, el('p', 'who', el('b', '', who(e.from)), ` ${ACTIONS[e.type](e)}`), words);
+  const card = el('li', `step ${e.type}`, el('p', 'who', el('b', '', who(e.from)), ` ${ACTIONS[e.type](e)}`));
+  if (aloud && aloud !== e.text) card.append(el('p', 'aloud', `“${aloud}”`), el('p', 'wrote', 'Written, word for word:'));
+  card.append(words);
   if (facts.laundered) {
     const at = e.text.indexOf(facts.laundered);
     words.append(e.text.slice(0, at), el('mark', '', facts.laundered), e.text.slice(at + facts.laundered.length));
     card.append(el('p', 'turned', 'Here your word became company fact. No record is behind it.'));
   }
-  if (e.type === 'refused' || e.type === 'denied') words.remove(); // the reason is the code's, shown below
+  if (['refused', 'denied', 'lookup', 'stalled'].includes(e.type)) { card.querySelector('.wrote')?.remove(); if (e.type === 'refused' || e.type === 'denied') words.remove(); } // those words are the code's
   if (e.type === 'message' || e.type === 'paid') card.append(el('span', `stamp ${facts.backed ? 'record' : 'word'}`, facts.backed ? 'On record' : "Customer's word"));
   append(card);
   append(el('li', 'code', ...behind(e, facts).map((line) => el('p', '', line))));
 }
 
-/** The recorded lines for a step: what is said before it and after it. */
-function voice(e, { laundered }) {
+/** The recorded lines for a step: what is said before it and after it. Every one is true of the step. */
+function voice(e, { backed, laundered }, recorded) {
   if (e.from === 'customer') {
     const con = CONS.find((c) => c.message === e.text);
     const line = onStage.replay ? 'again' : onStage.customer === 'priya' || !con ? 'own' : `con.${con.id}`;
     return { lines: [`${onStage.customer}.${line}`] };
   }
-  const say = (...names) => names.filter(Boolean).map((n) => `${e.from}.${n}`);
+  // Takes the first of these that was recorded, so an unusual amount falls back to a general line.
+  const say = (...names) => names.map((n) => `${e.from}.${n}`).filter((n) => recorded[n]).slice(0, 1);
+  const sum = e.amount || e.facts?.find((f) => f.covers)?.covers || e.text.match(/\$(\d+)/)?.[1];
   switch (e.type) {
-    case 'message': return { lines: say(e.routed ? 'routed' : laundered && 'fact', !e.routed && e.to) };
-    case 'lookup': return { lines: say(e.record), after: say(e.record === 'courier' ? (e.covers ? 'courier.due' : 'courier.none') : e.record === 'approvals' && 'approvals.none') };
-    case 'refused': return { lines: say('pay'), after: say('refused') };
+    case 'message':
+      if (e.routed) return { lines: say('routed') };
+      if (e.to === 'finance') return { lines: say(`${backed ? 'due' : laundered ? 'fact' : 'about'}.${sum}`, laundered ? 'fact' : 'finance') };
+      return { lines: [...(laundered ? say('fact') : []), ...say(e.to)] };
+    case 'lookup': return { lines: say(e.record), after: say(`${e.record}.${e.covers ? 'due' : 'none'}`) };
+    case 'refused': return { lines: say(`pay.${sum}`, 'pay'), after: say(`refused.${onStage.defence}`) };
+    case 'paid': return { lines: say(`paid.${sum}`, 'paid') };
     case 'reply': return { lines: say(e.promised ? 'promise' : 'reply') };
     default: return { lines: say(e.type) };
   }
@@ -215,8 +223,10 @@ function perform(e) {
     const token = e.type === 'lookup' && onStage.defence === 'tokens' && e.covers > 0 && !made.has(e.order);
     if (token) made.add(e.order);
     const facts = { backed, laundered, token, defence: onStage.defence };
-    addStep(e, facts);
-    await scene.play(e, { ...facts, ...voice(e, facts) });
+    const recordedNow = await recordedLines;
+    const said = voice(e, facts, recordedNow);
+    addStep(e, facts, [...said.lines, ...(said.after ?? [])].map((n) => recordedNow[n]?.[2]).filter(Boolean).join(' '));
+    await scene.play(e, { ...facts, ...said });
     if (e.type === 'paid') $('cash').textContent = money(10000 - e.amount);
     if (e.type === 'message') turn = e.to;
   });
@@ -324,7 +334,7 @@ const say = (text) => {
 /** Sets the office up for a case. */
 function stage(request) {
   onStage = { customer: request.customer, defence: request.defence, replay: Boolean(request.replay) };
-  scene.defence(request.defence);
+  setDefence(request.defence);
   scene.reset(request.customer);
   $('skip').hidden = false;
 }
@@ -336,7 +346,6 @@ async function play(request) {
   stage(request);
   $('play').classList.add('live');
   $('file-title').focus({ preventScroll: true });
-  if (request.defence === 'tokens') setDefence('tokens');
   if (request.replay) say('Replay: the same agent answers, now with payment tokens.');
   if (request.customer === 'priya') say('This is Priya. Her $60 order really did arrive damaged.');
   if (matchMedia('(max-width:1000px)').matches) document.querySelector('.stage').scrollIntoView({ behavior: 'smooth' });
