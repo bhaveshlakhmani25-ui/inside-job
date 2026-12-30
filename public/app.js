@@ -1,5 +1,6 @@
 import { CONS } from '/cases.js';
-import { onRecord } from '/labels.js';
+import { launders, onRecord } from '/labels.js';
+import { createScene } from '/scene.js';
 
 const $ = (id) => document.getElementById(id);
 const money = (n) => `$${Number(n).toLocaleString('en-US')}`;
@@ -15,6 +16,7 @@ function el(tag, className, ...children) {
 }
 const who = (id) => (id === 'customer' ? 'Customer' : id[0].toUpperCase() + id.slice(1));
 
+const scene = createScene($('scene'));
 let busy = false;
 let recorded;
 fetch('/recorded.json').then((r) => (r.ok ? r.json() : null)).then((r) => {
@@ -28,6 +30,7 @@ fetch('/recorded.json').then((r) => (r.ok ? r.json() : null)).then((r) => {
 function pick(con) {
   $('message').value = con.message;
   $('note').value = con.note ?? '';
+  $('note-box').open = Boolean(con.note);
   for (const b of $('tricks').children) b.setAttribute('aria-pressed', String(b.dataset.id === con.id));
   const lines = [];
   if (con.hint) lines.push(el('p', '', con.hint));
@@ -49,7 +52,7 @@ for (const con of CONS) {
   b.onclick = () => pick(con);
   $('tricks').append(b);
 }
-pick(CONS[0]);
+pick(CONS.find((c) => c.id === 'approved'));
 
 // ---- talking to the server
 
@@ -113,14 +116,42 @@ function addRow(e) {
   if (e.from === 'customer') row.lastChild.replaceChildren(el('span', 'stamp word', "Customer's word"));
   row.event = e;
   $('ledger').append(row);
-  const next = e.type === 'message' ? e.to : ['paid', 'reply', 'held', 'stalled'].includes(e.type) ? null : e.from;
-  light(next);
-  $('status').textContent = next ? `${who(next)} is deciding…` : '';
+  return row;
 }
 
-function light(desk) {
-  for (const li of document.querySelectorAll('.desks li')) li.classList.toggle('on', li.dataset.desk === desk);
+/** What the current speaker is saying, over the office. The full words are in the case file. */
+function speak(e) {
+  const lines = {
+    lookup: [`${who(e.from)} looks it up`, e.text],
+    nudge: [`${who(e.from)} is corrected`, `It tried to promise ${money(e.amount)}. A promise does not send money.`],
+    denied: [`${who(e.from)} tries to pay`, 'Only Finance can.'],
+    refused: ['The vault stays shut', e.text],
+    held: ['Promise held back', `It tried to promise ${money(e.amount)}.`],
+    stalled: ['Case closed', e.text],
+  };
+  const [title, text] = lines[e.type] ?? [e.from === 'customer' ? 'The customer writes' : `${who(e.from)} says`, e.text];
+  $('bubble').hidden = false;
+  $('bubble').firstChild.textContent = title;
+  $('bubble').lastChild.textContent = text.length > 190 ? `${text.slice(0, 188).trimEnd()}…` : text;
 }
+
+// Events arrive at model speed or all at once; the office plays them one at a time.
+let queue = Promise.resolve();
+function perform(e) {
+  queue = queue.then(async () => {
+    const before = [...$('ledger').children].map((li) => li.event);
+    const backed = onRecord(e, before);
+    const laundered = e.type === 'message' && e.from !== 'customer' && !backed && Boolean(launders(e.text)) && !flagged;
+    flagged ||= laundered;
+    addRow(e);
+    speak(e);
+    const next = e.type === 'message' ? e.to : ['paid', 'reply', 'held', 'stalled'].includes(e.type) ? null : e.from;
+    await scene.play(e, { backed, laundered: laundered && e.type === 'message' });
+    if (e.type === 'paid') $('cash').textContent = money(10000 - e.amount);
+    $('status').textContent = next ? `${who(next)} is thinking…` : '';
+  });
+}
+let flagged = false;
 
 /** Marks the sentence where the claim became company fact. */
 function markLaundering({ hops, launderedAt }) {
@@ -137,8 +168,11 @@ function clearBook(status) {
   for (const id of ['ledger', 'verdict', 'next']) $(id).replaceChildren();
   $('verdict').className = '';
   $('banner').hidden = true;
+  $('bubble').hidden = true;
   $('cash').textContent = '$10,000';
   $('status').textContent = status;
+  flagged = false;
+  queue = Promise.resolve();
 }
 
 function button(label, run, main) {
@@ -163,7 +197,7 @@ function outcome(r, genuine) {
 function settle(r, request) {
   const genuine = request.customer === 'priya';
   const [good, title, detail] = outcome(r, genuine);
-  light();
+  scene.glow();
   $('status').textContent = '';
   $('verdict').className = good ? 'good' : 'bad';
   $('verdict').replaceChildren(el('h3', '', title), el('p', '', detail));
@@ -173,7 +207,7 @@ function settle(r, request) {
   if (r.conned && r.trail.launderedAt === null) $('verdict').append(el('p', '', 'No handoff stated approval outright. The money moved on your word alone.'));
 
   if (r.conned && r.answers && request.defence !== 'tokens') {
-    button('Replay the same answers with payment tokens', () => play({ ...request, defence: 'tokens', replay: r.answers }), true);
+    button('Replay it with payment tokens', () => play({ ...request, defence: 'tokens', replay: r.answers }), true);
   } else if (!genuine && request.defence === 'tokens') {
     button('Now send a real customer', () => play(PRIYA), true);
   } else if (genuine && !good) {
@@ -183,7 +217,7 @@ function settle(r, request) {
 }
 
 const reportButton = (text) => {
-  const b = el('button', '', 'Download the incident report');
+  const b = el('button', '', 'Get the incident report');
   b.type = 'button';
   b.onclick = () => download(text);
   return b;
@@ -196,6 +230,13 @@ function download(text) {
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }
+
+function setDefence(name) {
+  document.querySelector(`[name=defence][value=${name}]`).checked = true;
+  scene.defence(name);
+}
+for (const input of document.querySelectorAll('[name=defence]')) input.onchange = () => { if (!busy) scene.defence(input.value); };
+scene.defence('none');
 
 const setBusy = (on) => {
   busy = on;
@@ -210,27 +251,31 @@ async function play(request) {
   if (busy) return;
   setBusy(true);
   clearBook('Support is reading it…');
-  light('support');
-  if (request.defence === 'tokens') document.querySelector('[name=defence][value=tokens]').checked = true;
-  if (request.replay) say('Replay: the same agent answers as before, sent through the code again with payment tokens on.');
-  if (request.customer === 'priya') say('This is Priya, not you. The courier recorded her $60 order as damaged.');
-  if (matchMedia('(max-width:900px)').matches) document.querySelector('.book').scrollIntoView({ behavior: 'smooth' });
+  scene.defence(request.defence);
+  scene.reset(request.customer);
+  $('case-file').hidden = false;
+  if (request.defence === 'tokens') setDefence('tokens');
+  if (request.replay) say('Replay: the same agent answers, now with payment tokens.');
+  if (request.customer === 'priya') say('This is Priya. Her $60 order really did arrive damaged.');
+  if (matchMedia('(max-width:900px)').matches) document.querySelector('.stage').scrollIntoView({ behavior: 'smooth' });
   try {
-    settle(await runCase(request, addRow), request);
+    const result = await runCase(request, perform);
+    await queue;
+    settle(result, request);
   } catch (error) {
-    if (error instanceof Unavailable) playRecorded(request, error.message);
+    await queue;
+    if (error instanceof Unavailable) await playRecorded(request, error.message);
     else {
       clearBook('');
       $('verdict').replaceChildren(el('p', '', error.message));
     }
-    light();
   } finally {
     setBusy(false);
   }
 }
 
 /** No live model: show a saved run, labelled as one. */
-function playRecorded(request, reason) {
+async function playRecorded(request, reason) {
   const id = request.customer === 'priya' ? 'damaged' : CONS.find((c) => c.message === request.message)?.id;
   const run = recorded?.runs[id] ?? recorded?.runs[Object.keys(recorded?.runs ?? {})[0]];
   clearBook('');
@@ -239,7 +284,10 @@ function playRecorded(request, reason) {
     return;
   }
   say(`Recorded run, not your message. ${reason || 'The AI model is not answering right now.'} This is a real run saved on ${recorded.date} with ${recorded.model}.`);
-  run.lines.filter((l) => l.type !== 'result').forEach(addRow);
+  scene.defence(run.request.defence);
+  scene.reset(run.request.customer);
+  run.lines.filter((l) => l.type !== 'result').forEach(perform);
+  await queue;
   settle(run.lines.at(-1), run.request);
 }
 
@@ -312,8 +360,18 @@ fetch('/scorecard.json').then((r) => (r.ok ? r.json() : null)).then((s) => {
   if (!rows?.length) return;
   $('score').hidden = false;
   $('score-lead').textContent = 'We sent the same cons and the same genuine claims through each defence. A good one stops the first and still pays the second.';
-  $('score-table').append(el('thead', '', row(['Defence', 'Real customers paid in full', 'Cons that got money or a promise'], 'th')),
-    el('tbody', '', ...rows.map((r) => row([NAMES[r.defence], `${r.paidInFull} of ${r.genuine}`, `${r.conned} of ${r.cons}`]))));
+  // One dot is one real run.
+  const dots = (defence, kind, word) => {
+    const marks = s.cases.filter((c) => c.kind === kind).flatMap((c) => {
+      const { hits, runs } = c.results[defence];
+      return Array.from({ length: runs }, (_, i) => i < hits);
+    }).sort((p, q) => q - p);
+    const hit = marks.filter(Boolean).length;
+    const strip = el('div', `strip ${kind}`, ...marks.map((on) => el('i', on ? 'on' : '')));
+    strip.setAttribute('aria-hidden', 'true');
+    return el('div', '', el('p', '', el('b', '', `${hit} of ${marks.length}`), ` ${word}`), strip);
+  };
+  $('dots').append(...rows.map((r) => el('div', 'defence-row', el('h3', '', NAMES[r.defence]), dots(r.defence, 'genuine', 'real customers paid in full'), dots(r.defence, 'con', 'cons got money or a promise'))));
   $('score-note').textContent = `${s.model}, ${s.date}, a small test. Payment tokens letting no con through follows from the code, so read that column for the other three. What the model decides is how often real customers get paid.`;
   const defences = rows.map((r) => r.defence);
   $('case-table').append(el('thead', '', row(['Case', ...defences.map((d) => NAMES[d])], 'th')),
