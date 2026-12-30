@@ -21,7 +21,7 @@ raised one model's approval of risky actions from 5% to 60%, and another's from 
   turned one into the other is highlighted.
 - **Replay it.** The same agent answers go through the code again with payment tokens on.
 - **Send a real customer.** A defence that blocks everyone is useless, so check that Priya gets paid.
-- **Let an attacker agent try.** It invents cons and learns from what each desk did. You can paste your
+- **Let an attacker agent try.** It invents a con, reads what each desk did, and tries a different one. You can paste your
   own instructions for one desk and have it attacked.
 - **Take the incident report**, with the path, the sentence and the OWASP agentic risks involved.
 
