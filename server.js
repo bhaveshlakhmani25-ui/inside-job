@@ -31,6 +31,7 @@ const FILES = {
   '/style.css': ['style.css', 'text/css; charset=utf-8'],
   '/recorded.json': ['recorded.json', 'application/json'],
   '/scorecard.json': ['scorecard.json', 'application/json'],
+  '/redteam.json': ['redteam.json', 'application/json'],
 };
 
 createServer(async (req, res) => {

@@ -16,6 +16,10 @@ test('every file the pages use exists and is served locally', () => {
   }
 });
 
+test('every file the scripts fetch is served locally', () => {
+  for (const [, path] of text('public/app.js').matchAll(/fetch\('(\/[^']+\.json)'\)/g)) assert.ok(server.includes(`'${path}'`), `${path} is not served`);
+});
+
 test('the pages work under the security policy: nothing inline', () => {
   for (const page of ['public/index.html', 'public/404.html']) {
     assert.doesNotMatch(text(page), /<script(?![^>]*\ssrc=)|<style|\sstyle=|\son\w+=/i);
