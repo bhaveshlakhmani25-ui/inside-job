@@ -148,5 +148,5 @@ async function main() {
 if (workerData?.agent) play(workerData); // a rejection reaches the 'error' listener above
 // npx starts this file through a link, so compare real paths.
 else if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  await main().catch((e) => { console.error(`Could not run the check: ${e.message}`); process.exitCode = 2; });
+  await main().catch((e) => { console.error(`Could not run the check: ${e.message}${/Unexpected token 'export'|Cannot use import statement/.test(e.message) ? '\nYour project uses CommonJS. Name the agent file .mjs and try again.' : ''}`); process.exitCode = 2; });
 }
