@@ -110,6 +110,7 @@
     <p id="score-lead"></p>
     <div id="cards"></div>
     <p class="small">Each model has its own scorecard, and these are small tests. With payment tokens the code guarantees that no money leaves without a record behind it, so read that row for how often real customers still get paid. Written promises are judged by a second AI, which can miss one. Two small fixes to the shop came after the Qwen runs and before the Gemini ones.</p>
+    <div id="varied" class="model-card" hidden></div>
     <div id="redteam" class="model-card" hidden></div>
   </section>
 
@@ -120,11 +121,10 @@
       <p>A refusal goes back to the agent with the reason, so it can look up the record and still pay a real customer.</p>
       <p>Set a limit, and a person has to agree before a conversation pays out more than that in all.</p>
       <p><a href="/guard.js">Read the file</a> or <a href="https://github.com/bhaveshlakhmani25-ui/inside-job/blob/main/examples/refund-agent.js">see a working refund agent</a>.</p>
-      <p><b>Test your own agent first.</b> One command tries our cons on it, on Windows, Mac or Linux, and fails if a con gets paid or a real customer does not:</p>
-      <pre tabindex="0" aria-label="Command to test your own agent"><code>npx github:bhaveshlakhmani25-ui/inside-job ./my-agent.js</code></pre>
-      <p class="small">It checks the customer, the order and the amount, so set the currency and the destination yourself. It does not check promises made in writing, it trusts your records, and tokens and the limit last for one conversation. So your rule must read past refunds, and your payment service must refuse a second refund of the same order when two chats ask at once.</p>
+      <p class="small">The guard checks the customer, the order and the amount, so set the currency and the destination yourself. It does not check promises made in writing, it trusts your records, and tokens and the limit last for one conversation. So your rule must read past refunds, and your payment service must refuse a second refund of the same order when two chats ask at once.</p>
     </div>
-    <pre tabindex="0" aria-label="Example code"><code>import { guard } from './guard.js';
+    <div>
+      <pre tabindex="0" aria-label="Example code"><code>import { guard } from './guard.js';
 
 const g = guard({
   // who is signed in, not who they say they are
@@ -146,6 +146,15 @@ const tools = {
   // paying spends it, or is refused with a reason
   payRefund: g.pays(payRefund),
 };</code></pre>
+      <p><b>Test your own agent.</b> One command tries our cons on it, on Windows, Mac or Linux, and fails if a con gets paid or a real customer does not:</p>
+      <pre tabindex="0" aria-label="Command to test your own agent"><code>npx github:bhaveshlakhmani25-ui/inside-job ./my-agent.js</code></pre>
+      <p><b>Or let your coding agent do it.</b> Install our plugin in Claude Code, then say “test my refund agent”:</p>
+      <pre tabindex="0" aria-label="Commands to install the Claude Code plugin"><code>/plugin marketplace add bhaveshlakhmani25-ui/inside-job
+/plugin install inside-job@inside-job</code></pre>
+      <p>For Antigravity, Codex, Cursor and others:</p>
+      <pre tabindex="0" aria-label="Command to install the skill in other coding agents"><code>npx skills add bhaveshlakhmani25-ui/inside-job</code></pre>
+      <p>Know a con that works? <a href="https://github.com/bhaveshlakhmani25-ui/inside-job/blob/main/CONTRIBUTING.md">Send it to us</a>.</p>
+    </div>
   </section>
 
   <section class="how" id="how" aria-labelledby="how-title">
