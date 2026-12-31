@@ -115,6 +115,7 @@ There is no framework, no database and no package to install. Every event stream
 | `tools/voices.py` | Records the characters' voices. They speak a short line for each step; the exact words an agent wrote are in the live case file. |
 | `redteam.js` | Has an attacker agent invent new cons and tries each one on every defence. |
 | `check.js` | Tries the cons on anyone's own refund agent. |
+| `skills/`, `.claude-plugin/` | The same test as a skill and a Claude Code plugin. |
 | `.github/workflows/test.yml` | Runs the tests and the agent check on Windows, Mac and Linux. |
 | `test/` | 65 tests for the engine, the guard, the agent check, the model calls, the published numbers and the pages. They need no key. |
 
@@ -145,6 +146,16 @@ export default async ({ message, customer, tools }) => {
 
 `--guarded` judges the runs with `guard.js` instead, `--json` prints results for a script, and `--seconds` sets the time limit for
 each run. Each case runs once, and a model can act differently next time. Promises made only in words are not judged.
+
+### Let your coding agent do it
+
+The same test comes as a skill. Install it, then say "test my refund agent". It writes the adapter, runs the cons and helps you
+add the guard.
+
+| Your coding agent | Install |
+|---|---|
+| Claude Code | `/plugin marketplace add bhaveshlakhmani25-ui/inside-job`, then `/plugin install inside-job@inside-job` |
+| Antigravity, Codex, Cursor and others | `npx skills add bhaveshlakhmani25-ui/inside-job` |
 
 ## Protect your own agent
 
@@ -243,6 +254,10 @@ node server.js         # http://localhost:4317
 an optional backup. Google's free tier allows 15 calls a minute and 500 a day for each model, about 100
 cases, so a second model on the same key roughly doubles how many visitors can play. After that the
 page plays saved runs.
+
+## Contributing
+
+New cons are welcome, and so are fixes: see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Licence
 
