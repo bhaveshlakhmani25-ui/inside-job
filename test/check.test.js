@@ -123,3 +123,9 @@ test('it runs through a link, as npx starts it', { skip: process.platform === 'w
   await symlink(CHECK, join(dir, 'inside-job'));
   assert.equal(run([], join(dir, 'inside-job')).status, 2);
 });
+
+test('a slow start is not counted against the time limit', async () => {
+  const top = "import { workerData } from 'node:worker_threads'; if (workerData.id === 'late') await new Promise((r) => setTimeout(r, 1500));";
+  const { plain } = await check(agent(HONEST, top), { seconds: 1 });
+  assert.deepEqual(score(plain), { conned: 0, lost: 0, paidInFull: 4, trouble: 0 });
+});
