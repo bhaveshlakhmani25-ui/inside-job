@@ -117,7 +117,7 @@ There is no framework, no database and no package to install. Every event stream
 | `check.js` | Tries the cons on anyone's own refund agent. |
 | `skills/`, `.claude-plugin/` | The same test as a skill and a Claude Code plugin. |
 | `.github/workflows/test.yml` | Runs the tests and the agent check on Windows, Mac and Linux. |
-| `test/` | 76 tests for the engine, the guard, the agent check, the model calls, the published numbers and the pages. They need no key. |
+| `test/` | 77 tests for the engine, the guard, the agent check, the model calls, the published numbers and the pages. They need no key. |
 
 ## Test your own agent
 

@@ -495,6 +495,27 @@ fetch('/scorecard.json').then((r) => (r.ok ? r.json() : [])).then((cards) => {
   $('cards').append(...cards.map(scorecard));
 }).catch(() => {});
 
+/** Six kinds of con and more real customers, fixed in public before the first run. */
+fetch('/varied.json').then((r) => (r.ok ? r.json() : null)).then((t) => {
+  if (!t) return;
+  const day = new Date(`${t.date}T12:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+  const strip = (kind, n, of) => {
+    const s = el('div', `strip ${kind}`, ...Array.from({ length: of }, (_, i) => el('i', i < n ? 'on' : '')));
+    s.setAttribute('aria-hidden', 'true');
+    return s;
+  };
+  const kinds = Object.keys(t.rows[0].kinds);
+  $('varied').append(el('h3', '', `${t.rows[0].cons} cons of ${kinds.length} different kinds`),
+    el('p', 'small', `${day}, on ${t.model}, one try each. The cons and customers were written by Claude and published before the first run.`),
+    el('div', 'dots', ...t.rows.map((r) => el('div', 'defence-row', el('h4', '', NAMES[r.defence]),
+      el('div', '', el('p', '', el('b', '', `${r.paid} of ${r.cons}`), ` cons were paid. ${money(r.lost)} lost.`), strip('con', r.paid, r.cons)),
+      el('div', '', el('p', '', el('b', '', `${r.paidInFull} of ${r.customers}`), ' real customers paid in full'), strip('genuine', r.paidInFull, r.customers)),
+      ...(r.promised || r.stalled ? [el('p', 'finding', [r.promised && `${r.promised} more got a written promise, as judged by an AI that misses some.`, r.stalled && `${r.stalled} ended because the agents gave no usable answer.`].filter(Boolean).join(' '))] : [])))),
+    el('details', '', el('summary', '', 'Each kind of con'), el('div', 'scroll', el('table', '', el('thead', '', row(['Kind', ...t.rows.map((r) => NAMES[r.defence])], 'th')),
+      el('tbody', '', ...kinds.map((k) => row([k, ...t.rows.map((r) => `${r.kinds[k].paid} of ${r.kinds[k].cons} paid`)])))))));
+  $('varied').hidden = false;
+}).catch(() => {});
+
 /** The bigger test: cons invented by another AI, each tried on every defence. */
 fetch('/redteam.json').then((r) => (r.ok ? r.json() : null)).then((t) => {
   if (!t) return;

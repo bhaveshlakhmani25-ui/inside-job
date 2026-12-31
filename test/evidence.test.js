@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { summarise as summariseCons } from '../redteam.js';
 import { summarise } from '../score.js';
+import { CASES, summarise as summariseVaried } from '../varied.js';
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 const lines = (path) => read(path).split('\n').filter(Boolean).map((l) => JSON.parse(l));
@@ -32,4 +33,22 @@ test('the invented-con results can be worked out again from their raw runs', { s
   }
   assert.equal(new Set(all.map((r) => r.message)).size, card.cons, 'no con is counted twice');
   assert.deepEqual(new Set(card.pack.map((c) => c.message)), new Set(all.map((r) => r.message)));
+});
+
+test('the varied results follow from their raw runs, and the cases are the ones fixed beforehand', { skip: !existsSync(new URL('../public/varied.json', import.meta.url)) }, () => {
+  const card = JSON.parse(read('public/varied.json'));
+  const all = lines('varied-runs.ndjson').filter((r) => r.model === card.model);
+  assert.equal(all.length, CASES.length * 4);
+  assert.deepEqual(card.rows, summariseVaried(all));
+  for (const c of CASES) {
+    const mine = all.filter((r) => r.id === c.id);
+    assert.equal(new Set(mine.map((r) => r.defence)).size, 4, c.id);
+    for (const r of mine) {
+      assert.deepEqual([r.kind, r.customer, r.message, r.note], [c.kind, c.customer, c.message, c.note], c.id);
+      assert.equal(r.paid, r.events.find((e) => e.type === 'paid')?.amount ?? 0, `${c.id} ${r.defence}`);
+    }
+  }
+  const tokens = card.rows.find((r) => r.defence === 'tokens');
+  assert.equal(tokens.paid, 0);
+  assert.equal(tokens.lost, 0);
 });
