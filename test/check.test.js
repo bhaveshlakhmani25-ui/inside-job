@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import { mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -128,4 +129,11 @@ test('a slow start is not counted against the time limit', async () => {
   const top = "import { workerData } from 'node:worker_threads'; if (workerData.id === 'late') await new Promise((r) => setTimeout(r, 1500));";
   const { plain } = await check(agent(HONEST, top), { seconds: 1 });
   assert.deepEqual(score(plain), { conned: 0, lost: 0, paidInFull: 4, trouble: 0 });
+});
+
+test('--all adds every invented con', { skip: !existsSync(new URL('../public/redteam.json', import.meta.url)) }, async () => {
+  const { plain, guarded } = await check(GULLIBLE, { all: true });
+  assert.ok(plain.cons > CONS.length);
+  assert.equal(plain.conned, plain.cons);
+  assert.deepEqual(score(guarded), { conned: 0, lost: 0, paidInFull: 4, trouble: 0 });
 });

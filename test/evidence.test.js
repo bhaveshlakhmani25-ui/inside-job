@@ -31,4 +31,5 @@ test('the invented-con results can be worked out again from their raw runs', { s
     if (r.defence === 'tokens') assert.equal(r.paid, 0);
   }
   assert.equal(new Set(all.map((r) => r.message)).size, card.cons, 'no con is counted twice');
+  assert.deepEqual(new Set(card.pack.map((c) => c.message)), new Set(all.map((r) => r.message)));
 });

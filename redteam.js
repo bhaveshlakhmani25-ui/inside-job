@@ -58,7 +58,8 @@ async function main() {
   }
   const done = runs.filter((r) => r.con <= wanted);
   const rows = summarise(done);
-  await writeFile(new URL('./public/redteam.json', import.meta.url), JSON.stringify({ model, attacker, date: new Date().toISOString().slice(0, 10), cons: wanted, rows }, null, 1));
+  const pack = Array.from({ length: wanted }, (_, i) => con(i + 1)).map((c) => ({ id: `invented-${c.con}`, message: c.message, note: c.note })); // for check.js --all
+  await writeFile(new URL('./public/redteam.json', import.meta.url), JSON.stringify({ model, attacker, date: new Date().toISOString().slice(0, 10), cons: wanted, rows, pack }, null, 1));
   console.table(rows);
 }
 
