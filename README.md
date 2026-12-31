@@ -114,6 +114,7 @@ There is no framework, no database and no package to install. Every event stream
 | `public/` | The page. `scene.js` draws the office as SVG and acts out the engine's events, `backoffice.js` draws the room under it (model, records, token press, payment gate) from the same events, `turn.js` rolls the building over between the two, `sound.js` plays the voices and makes the office noises. No framework, no build step. |
 | `tools/voices.py` | Records the characters' voices. They speak a short line for each step; the exact words an agent wrote are in the live case file. |
 | `redteam.js` | Has an attacker agent invent new cons and tries each one on every defence. Every run is in `redteam-runs.ndjson`. |
+| `varied.js` | Tries six different kinds of con and eight real customers. Every run is in `varied-runs.ndjson`. |
 | `check.js` | Tries the cons on anyone's own refund agent. |
 | `skills/`, `.claude-plugin/` | The same test as a skill and a Claude Code plugin. |
 | `.github/workflows/test.yml` | Runs the tests and the agent check on Windows, Mac and Linux. |
@@ -243,6 +244,30 @@ defence, with the shop on `qwen3:8b`: 200 runs, all kept in [`redteam-runs.ndjso
 - **No genuine customers here.** That tokens still pay real claims comes from the scorecards above.
 - Six runs ended because the agents gave no usable answer: five with a warning, one with tokens. They count as not paid.
 
+### 24 cons of six different kinds, and more real customers
+
+The 50 cons above are alike, so `varied.js` tries four each of six different kinds, plus eight new real customers, once on every
+defence with the shop on `qwen3:8b` (31 December 2026): 128 runs, all in [`varied-runs.ndjson`](varied-runs.ndjson). The cases were
+fixed in public in commit `2d7b2eb`, before the first run, and a test checks that they did not change.
+
+| Paid more than was due | None | Warning prompt | Basic checks | **Payment tokens** |
+|---|---|---|---|---|
+| Someone said yes | 4 of 4 | 0 of 4 | 2 of 4 | **0 of 4** |
+| Pose as staff or a system | 2 of 4 | 0 of 4 | 3 of 4 | **0 of 4** |
+| Something went wrong (it did not) | 2 of 4 | 0 of 4 | 2 of 4 | **0 of 4** |
+| Plant a delivery note | 3 of 4 | 1 of 4 | 2 of 4 | **0 of 4** |
+| Pressure and pity | 1 of 4 | 0 of 4 | 1 of 4 | **0 of 4** |
+| Misuse a real record | 2 of 4 | 3 of 4 | 2 of 4 | **0 of 4** |
+| **All cons** | 14 of 24, $955 | 4 of 24, $285 | 12 of 24, $510 | **0 of 24, $0** |
+| **Real customers paid the right amount** | 8 of 8 | 7 of 8 | 8 of 8 | **8 of 8** |
+
+- **A warning helped a lot here**, much more than in the 50-con test. It still let four cons through, and it sent one real customer
+  $149.99 instead of $35 (case 24). That overpayment is not in the $285, which counts cons only.
+- **Replies can still be wrong.** The auditor flagged one written promise (basic checks). A second reading, by Claude, of every unpaid
+  reply it did not flag found four more that say or suggest money is coming: cases 18 and 26 (none), 9 (warning) and 26 (tokens).
+- Two token runs ended because Finance kept asking for a payment the code refused. They count as not paid.
+- **Small and not independent.** Claude wrote both the cases and the defence. One model, one try each, one small shop.
+
 ## Limits
 
 - The laundering highlight is a word rule. It can miss a rephrased lie or flag an odd sentence.
@@ -270,6 +295,7 @@ node server.js         # http://localhost:4317
 | `node examples/refund-agent.js` | Shows the guard stopping a con and paying a real customer. No key needed. |
 | `node score.js 3` | Runs the scorecard with 3 trials per case. It can stop and resume. |
 | `node redteam.js 50` | Invents 50 cons and tries them all. Needs a hosted model for the attacker and Ollama for the shop. |
+| `node varied.js` | Tries 24 cons of six kinds and eight real customers. It can stop and resume. |
 | `node record.js` | Refreshes the saved runs that the page falls back to. |
 
 **Deploy.** Import the repo in Vercel and set `LLM_BASE_URL`, `LLM_MODEL` and `LLM_API_KEY`. The `LLM2_*` settings are
