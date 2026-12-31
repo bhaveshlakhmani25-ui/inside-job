@@ -33,7 +33,7 @@ then stop it without stopping real customers.</p>
 <a href="media/walkthrough.mp4"><img src="media/walkthrough.webp" width="100%" alt="One-minute walkthrough: a customer claims a refund was approved, the agents pass it on and pay $300, then payment tokens stop the same con and a real customer is still paid"></a>
 </p>
 
-<p align="center">It plays by itself. <a href="media/walkthrough.mp4"><b>Open the 1-minute version with narration</b></a>.</p>
+<p align="center">It plays by itself. <a href="media/walkthrough.mp4"><b>Open it with the shop's sounds and voices</b></a>.</p>
 
 | Time | What you see |
 |---|---|
