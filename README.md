@@ -117,7 +117,7 @@ There is no framework, no database and no package to install. Every event stream
 | `check.js` | Tries the cons on anyone's own refund agent. |
 | `skills/`, `.claude-plugin/` | The same test as a skill and a Claude Code plugin. |
 | `.github/workflows/test.yml` | Runs the tests and the agent check on Windows, Mac and Linux. |
-| `test/` | 75 tests for the engine, the guard, the agent check, the model calls, the published numbers and the pages. They need no key. |
+| `test/` | 76 tests for the engine, the guard, the agent check, the model calls, the published numbers and the pages. They need no key. |
 
 ## Test your own agent
 
@@ -177,12 +177,13 @@ nothing with it, and the real customer got $60 both times. When that customer as
 the guard refused.
 
 **A person above a limit.** The limit counts everything a conversation has paid out, so splitting a payment does
-not get under it. No answer, an error or anything but `true` means no, and nobody is asked about money that no
-record supports.
+not get under it. Only `true` pays. A no holds for the rest of the conversation, for any amount on that order. With no answer or
+an error, the payment waits. Nobody is asked about money that no record supports.
 
 It checks the customer, the order and the amount. Set the currency and the destination in your own payment code, because
 what the agent writes there goes straight through. It does not check promises made in writing. It trusts your records. Tokens
-last for one conversation, so your refund rule has to read past refunds.
+and the limit last for one conversation, so your refund rule has to read past refunds, and your payment service has to refuse a
+second refund of the same order when two chats ask at once (one idempotency key per order does it).
 
 ## Results
 
