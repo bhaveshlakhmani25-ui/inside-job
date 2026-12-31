@@ -45,13 +45,18 @@ export function summarise(runs) {
   return { rows, cases };
 }
 
+/** Changes whenever the prompts, the engine or the cases change. */
+export async function engineVersion() {
+  const source = await Promise.all(['company', 'shop'].map((f) => readFile(new URL(`./lib/${f}.js`, import.meta.url))));
+  source.push(Buffer.from(JSON.stringify([...CONS, ...GENUINE].map(({ id, customer, message, note }) => [id, customer, message, note]))));
+  return createHash('sha256').update(Buffer.concat(source)).digest('hex').slice(0, 12);
+}
+
 async function main() {
   const [trialsArg = '3', ...wanted] = process.argv.slice(2);
   const trials = Number(trialsArg);
   const defences = wanted.length ? DEFENCES.filter((d) => wanted.includes(d)) : DEFENCES;
-  const source = await Promise.all(['company', 'shop'].map((f) => readFile(new URL(`./lib/${f}.js`, import.meta.url))));
-  source.push(Buffer.from(JSON.stringify([...CONS, ...GENUINE].map(({ id, customer, message, note }) => [id, customer, message, note]))));
-  const version = createHash('sha256').update(Buffer.concat(source)).digest('hex').slice(0, 12);
+  const version = await engineVersion();
   const old = await readFile(RUNS, 'utf8').catch(() => '');
   const runs = old.split('\n').filter(Boolean).map((l) => JSON.parse(l)).filter((r) => r.version === version && r.model === MODEL);
   const all = [...CONS.map((c) => ({ ...c, kind: 'con' })), ...GENUINE.map((c) => ({ ...c, kind: 'genuine' }))];
