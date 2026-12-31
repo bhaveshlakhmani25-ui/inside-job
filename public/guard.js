@@ -60,18 +60,23 @@ export class Tokens {
  * It checks the customer, the order and the amount. Set everything else, such as currency and destination, in your own
  * payment code: what the agent writes there goes straight through.
  * @param customer who is signed in. Take it from your session, never from the agent. Nobody signed in is an error.
+ * Two conversations at once each have their own tokens and limit. Your payment service has to refuse a second refund of
+ * the same order, for example with one idempotency key per order.
  * @param due your refund rule: (record, customer) => ({ order, amount }). Return amount 0 when nothing is due, so a
  *   newer reading takes the permission back. Read past refunds here, because tokens last for one conversation only.
  * @param askAbove once a conversation would pay out more than this many dollars in all, a person has to
  *   agree to each payment. It counts the total, so splitting a payment does not help.
  * @param approve asks that person: async ({ customer, order, amount, total, ...the tool's other arguments }) => true.
- *   Anything but true is a no.
+ *   Only true pays. false is a no for that order, at any amount, and nobody is asked again. Anything else, or an error,
+ *   means no answer yet.
  */
 export function guard({ customer, due, askAbove = Infinity, approve }) {
   if (customer === undefined || customer === null || customer === '') throw new TypeError('customer must be who is signed in');
   if (typeof askAbove !== 'number' || !(askAbove >= 0)) throw new TypeError('askAbove must be a number of dollars, 0 or more');
   const tokens = new Tokens();
   let total = 0; // cents
+  const denied = new Set(); // orders a person said no to
+  const saidNo = (order) => ({ refused: true, reason: `A person said no to paying order ${order}. Do not ask again. Tell the customer it was not approved.` });
   return {
     /** Wrap the tool that reads a record. */
     reads: (tool) => async (args, ...rest) => {
@@ -86,14 +91,19 @@ export function guard({ customer, due, askAbove = Infinity, approve }) {
       // fails, the token stays spent: check what happened before paying again.
       const payment = { ...structuredClone(args), customer };
       const { order, amount } = payment;
+      if (denied.has(String(order))) return saidNo(order); // also for a smaller amount, under the limit
       const before = tokens.tried(customer, order);
       if (tokens.spend(customer, order, amount)) {
         total += cents(amount);
         if (total > askAbove * 100) {
-          const answer = await (async () => approve({ ...structuredClone(payment), total: total / 100 }))().catch(() => false);
+          const answer = await (async () => approve({ ...structuredClone(payment), total: total / 100 }))().catch(() => undefined);
           if (answer !== true) {
             total -= cents(amount);
             tokens.giveBack(customer, order, amount, before);
+            if (answer === false) {
+              denied.add(String(order));
+              return saidNo(order);
+            }
             return { refused: true, reason: `The records support this, but a person must approve payments above $${askAbove} in all, and has not. Tell the customer it is waiting for approval. Do not promise it.` };
           }
         }

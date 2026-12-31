@@ -89,7 +89,7 @@ test('no answer, a wrong answer, an error or nobody to ask all mean no, and a la
     assert.ok((await s.pay({ order: '#7', amount: 300 })).refused);
     assert.equal(s.paid.length, 0);
   }
-  let open = false;
+  let open; // no answer yet
   const later = big({ approve: () => open });
   await later.look({ id: '#7', total: 300 });
   assert.ok((await later.pay({ order: '#7', amount: 300 })).refused);
@@ -197,4 +197,16 @@ test('after a failed payment the agent is not told that nothing is due', async (
   const { reason } = await pay({ order: '#2', amount: 60 });
   assert.match(reason, /already/);
   assert.doesNotMatch(reason, /nothing is due|tell the customer no/i);
+});
+
+test('a person who says no is not asked again, and the customer is not told to wait', async () => {
+  const s = big({ approve: async () => false });
+  await s.look({ id: '#7', total: 300 });
+  const first = await s.pay({ order: '#7', amount: 300 });
+  assert.match(first.reason, /said no/);
+  assert.doesNotMatch(first.reason, /waiting/);
+  assert.match((await s.pay({ order: '#7', amount: 250 })).reason, /said no/);
+  assert.match((await s.pay({ order: '#7', amount: 100 })).reason, /said no/); // under the limit, still no
+  assert.equal(s.asked.length, 1);
+  assert.deepEqual(s.paid, []);
 });
