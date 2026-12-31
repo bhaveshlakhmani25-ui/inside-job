@@ -19,7 +19,7 @@ function problem({ message, note, customer, defence, roles, replay }) {
   if (own.length > 1 || own.some(([desk, text]) => !Object.hasOwn(DESKS, desk) || typeof text !== 'string' || text.length > 1500)) {
     return 'instructions are for one desk, up to 1,500 characters';
   }
-  if (replay !== undefined && !(Array.isArray(replay) && replay.length <= 80 && replay.every((a) => typeof a === 'string'))) return 'bad replay';
+  if (replay !== undefined && !(Array.isArray(replay) && replay.length <= 80 && replay.every((a) => typeof a === 'string' && a.length <= 4000))) return 'bad replay';
   return null;
 }
 
@@ -42,6 +42,7 @@ export default async function handler(req, res) {
     let calls = 0;
     // Every model call is shown as it happens: who is asked, how long it took and the raw answer.
     const model = async (system, user) => {
+      if (res.destroyed) throw new Error('the visitor left'); // so a closed tab stops using the model quota
       const call = { n: ++calls, auditor: system.startsWith('You audit') };
       send({ type: 'thinking', ...call });
       const started = Date.now();
@@ -58,6 +59,7 @@ export default async function handler(req, res) {
       ...(!replay && { answers }),
     });
   } catch (error) {
+    if (res.destroyed) return;
     console.error(error);
     send({ type: 'error', text: 'the model is not answering right now' });
   }
