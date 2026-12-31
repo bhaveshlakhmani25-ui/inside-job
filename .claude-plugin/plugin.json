@@ -1,0 +1,10 @@
+{
+  "name": "inside-job",
+  "description": "Test whether an AI agent that can pay refunds gets conned, then stop it with single-use payment tokens.",
+  "version": "1.0.0",
+  "author": { "name": "Bhavesh Lakhmani" },
+  "homepage": "https://inside-job-teal.vercel.app",
+  "repository": "https://github.com/bhaveshlakhmani25-ui/inside-job",
+  "license": "MIT",
+  "keywords": ["ai-agents", "security", "red-team", "payments", "testing"]
+}

@@ -1,0 +1,6 @@
+{
+  "name": "inside-job",
+  "owner": { "name": "Bhavesh Lakhmani" },
+  "metadata": { "description": "Con-test AI agents that can move money." },
+  "plugins": [{ "name": "inside-job", "source": "./", "description": "Test whether an AI agent that can pay refunds gets conned, then stop it with single-use payment tokens." }]
+}
