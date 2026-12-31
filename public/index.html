@@ -109,7 +109,7 @@
     <h2 id="score-title">Which defence stops the con?</h2>
     <p id="score-lead"></p>
     <div id="cards"></div>
-    <p class="small">Each model has its own scorecard, and these are small tests. Payment tokens letting no con through follows from the code, so read that row for how often real customers still get paid. That part is up to the model.</p>
+    <p class="small">Each model has its own scorecard, and these are small tests. With payment tokens the code guarantees that no money leaves without a record behind it, so read that row for how often real customers still get paid. Written promises are judged by a second AI, which can miss one.</p>
     <div id="redteam" class="model-card" hidden></div>
   </section>
 
@@ -150,7 +150,7 @@ const tools = {
     <dl>
       <div><dt>Labels</dt><dd>A line is “on record” only when a looked-up fact showing money is due travelled with it. No agent can raise a label.</dd></div>
       <div><dt>The highlighted sentence</dt><dd>The first handoff that states approval as fact with no record behind it. A word rule finds it, so it can miss a rephrased lie.</dd></div>
-      <div><dt>Payment tokens</dt><dd>A record that shows money is due creates a single-use token for that customer, order and amount. Finance cannot pay without one. Written promises are held to the same limit.</dd></div>
+      <div><dt>Payment tokens</dt><dd>A record that shows money is due creates a single-use token for that customer, order and amount. Finance cannot pay without one. Written promises are checked too, but a second AI judges those and it can miss one.</dd></div>
       <div><dt>The limit</dt><dd>Tokens are only as good as the records. If someone can change the courier’s record itself, this does not catch it.</dd></div>
     </dl>
   </section>
