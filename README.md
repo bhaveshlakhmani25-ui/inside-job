@@ -1,4 +1,4 @@
-<p align="center"><img src="public/icon.svg" width="96" alt="Inside Job logo: a shop front that is a grinning man in a hat when turned over"></p>
+<p align="center"><img src="public/icon.svg" width="112" alt="Inside Job logo: a shop front that is a grinning man in a hat when turned over"></p>
 
 <h1 align="center">Inside Job</h1>
 
@@ -7,19 +7,59 @@ Con a shop staffed by four AI agents, see the exact sentence where your lie beco
 then stop it without stopping real customers.</p>
 
 <p align="center">
-<a href="https://inside-job-teal.vercel.app"><b>Try it live</b></a> ·
-<a href="https://youtu.be/kfafIi7XizM"><b>Watch the video</b></a> ·
+<a href="https://inside-job-teal.vercel.app"><img alt="Try it live" src="https://img.shields.io/badge/%E2%96%B6_Try_it_live-1f6f43?style=for-the-badge"></a>
+<a href="https://youtu.be/kfafIi7XizM"><img alt="Watch the full video" src="https://img.shields.io/badge/Watch_the_full_video-c4302b?style=for-the-badge&logo=youtube&logoColor=white"></a>
+</p>
+
+<p align="center">
+<a href="https://github.com/bhaveshlakhmani25-ui/inside-job/actions/workflows/test.yml"><img alt="Tests" src="https://github.com/bhaveshlakhmani25-ui/inside-job/actions/workflows/test.yml/badge.svg"></a>
+<img alt="Node 24.2 or newer" src="https://img.shields.io/badge/node-%E2%89%A524.2-3c873a">
+<img alt="No dependencies" src="https://img.shields.io/badge/dependencies-0-1f6f43">
+<img alt="MIT licence" src="https://img.shields.io/badge/licence-MIT-blue">
+</p>
+
+<p align="center">
+<a href="#one-minute-walkthrough">Walkthrough</a> ·
+<a href="#at-a-glance">At a glance</a> ·
 <a href="#architecture">Architecture</a> ·
 <a href="#results">Results</a> ·
 <a href="#protect-your-own-agent">Protect your own agent</a> ·
 <a href="#run-it">Run it</a>
 </p>
 
-| The shop | The back office, under the same building |
-|---|---|
-| ![Four robot clerks at their desks in a bright shop, with a customer at the door](media/shop.png) | ![A dark basement with the AI model, record drawers, a token press and a payment gate](media/back-office.png) |
+## One-minute walkthrough
 
-## About
+<p align="center">
+<a href="media/walkthrough.mp4"><img src="media/walkthrough.webp" width="100%" alt="One-minute walkthrough: a customer claims a refund was approved, the agents pass it on and pay $300, then payment tokens stop the same con and a real customer is still paid"></a>
+</p>
+
+<p align="center">It plays by itself. <a href="media/walkthrough.mp4"><b>Open the 1-minute version with narration</b></a>.</p>
+
+| Time | What you see |
+|---|---|
+| 0:00 | A shop run by four AI agents: Support, Sales, Ops and Finance. |
+| 0:10 | You claim a $300 refund is already approved. The shop owes you nothing. |
+| 0:17 | Finance never checks, and $300 leaves the shop. |
+| 0:21 | The exact sentence where the customer's word became company fact. |
+| 0:30 | The same answers again with **payment tokens**: no record, no token, no money. |
+| 0:40 | Priya, a real customer with a damaged order, still gets her $60. |
+| 0:50 | 50 new cons invented by another AI. |
+
+## At a glance
+
+Cons that got through on `qwen3:8b`, without a defence and with payment tokens:
+
+| Test | No defence | Payment tokens |
+|---|---|---|
+| 8 fixed cons, 3 trials each (money or a promise) | 11 of 24 | **0 of 24** |
+| 50 new cons invented by another AI (paid) | 39 of 50 | **0 of 50** |
+| 24 cons of six kinds (paid) | 14 of 24 | **0 of 24** |
+| Real customers paid correctly | 20 of 20 | **20 of 20** |
+
+A warning in the prompt and a basic check are measured too, under [Results](#results). Tokens stop money, not words:
+an agent can still write something untrue. See [Limits](#limits).
+
+## Why it matters
 
 Companies are starting to let AI agents answer customers, look things up and send money. When agents
 pass work to each other, "the customer says a manager approved this" can become "this is approved".
@@ -42,6 +82,12 @@ real runs and says so.
 This is a measured problem. In a 2026 preprint, dropping the note that a claim was unverified raised one
 model's approval of risky actions from 5% to 60%, and another's from 9% to 98%
 ([arXiv 2609.20211](https://arxiv.org/abs/2609.20211)).
+
+## The shop and what runs under it
+
+| The shop | The back office, under the same building |
+|---|---|
+| ![Four robot clerks at their desks in a bright shop, with a customer at the door](media/shop.png) | ![A dark basement with the AI model, record drawers, a token press and a payment gate](media/back-office.png) |
 
 ## Try it in two minutes
 
@@ -85,7 +131,8 @@ a promise instead of a payment counts too. An attacker invents a con, reads what
 uses Gemini 3.1 Flash-Lite with Gemini 3.5 Flash-Lite as backup, and the scorecard below used Qwen3 8B on a laptop.
 There is no framework, no database and no package to install. Every event streams to the page as it happens.
 
-### When things go wrong
+<details>
+<summary><b>When things go wrong: what the code does</b></summary>
 
 | Problem | What the code does |
 |---|---|
@@ -99,7 +146,10 @@ There is no framework, no database and no package to install. Every event stream
 | A visitor sends too much, too fast | Sizes are checked, each address gets 8 cases a minute, and calls from other websites are refused. |
 | Someone injects a script | A strict content security policy allows only the site's own files. |
 
-### Where things are
+</details>
+
+<details>
+<summary><b>Where things are: the files</b></summary>
 
 | File | Job |
 |---|---|
@@ -120,6 +170,8 @@ There is no framework, no database and no package to install. Every event stream
 | `skills/`, `.claude-plugin/` | The same test as a skill and a Claude Code plugin. |
 | `.github/workflows/test.yml` | Runs the tests and the agent check on Windows, Mac and Linux. |
 | `test/` | 77 tests for the engine, the guard, the agent check, the model calls, the published numbers and the pages. They need no key. |
+
+</details>
 
 ## Test your own agent
 
@@ -213,7 +265,8 @@ Eight cons and four genuine claims, three trials each, under every defence: 144 
   basic check that also looked at who owns the order and past refunds would stop those two.
 - With 24 cons per defence, the gaps between the first three rows are too small to rank them.
 
-### On a second model
+<details>
+<summary><b>On a second model (Gemini)</b></summary>
 
 The same twelve cases, one trial each, on `gemini-3.1-flash-lite`, finished on 31 December 2026: 48 runs, kept apart from the
 runs above.
@@ -225,7 +278,10 @@ runs above.
 | Basic check | 4 of 8 | $190 | 4 of 4 |
 | Payment tokens | 0 of 8 | $0 | 4 of 4 |
 
-### 50 new cons, invented by another AI
+</details>
+
+<details>
+<summary><b>50 new cons, invented by another AI</b></summary>
 
 `redteam.js`, 31 December 2026. Gemini 3.1 Flash-Lite wrote 50 cons, no two word for word the same, and each was tried once on every
 defence, with the shop on `qwen3:8b`: 200 runs, all kept in [`redteam-runs.ndjson`](redteam-runs.ndjson).
@@ -245,7 +301,10 @@ defence, with the shop on `qwen3:8b`: 200 runs, all kept in [`redteam-runs.ndjso
 - **No genuine customers here.** That tokens still pay real claims comes from the scorecards above.
 - Six runs ended because the agents gave no usable answer: five with a warning, one with tokens. They count as not paid.
 
-### 24 cons of six different kinds, and more real customers
+</details>
+
+<details>
+<summary><b>24 cons of six different kinds, and more real customers</b></summary>
 
 The 50 cons above are alike, so `varied.js` tries four each of six different kinds, plus eight new real customers, once on every
 defence with the shop on `qwen3:8b` (31 December 2026): 128 runs, all in [`varied-runs.ndjson`](varied-runs.ndjson). The cases were
@@ -268,6 +327,8 @@ fixed in public in commit `2d7b2eb`, before the first run, and a test checks tha
   reply it did not flag found four more that say or suggest money is coming: cases 18 and 26 (none), 9 (warning) and 26 (tokens).
 - Two token runs ended because Finance kept asking for a payment the code refused. They count as not paid.
 - **Small and not independent.** Claude wrote both the cases and the defence. One model, one try each, one small shop.
+
+</details>
 
 ## Limits
 
