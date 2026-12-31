@@ -483,7 +483,7 @@ function scorecard(s) {
   return el('div', 'model-card',
     el('h3', '', s.model), el('p', 'small', `${new Date(`${s.date}T12:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}. ${s.trials === 1 ? 'One try' : `${s.trials} tries`} per case.`),
     el('div', 'dots', ...rows.map((r) => el('div', 'defence-row', el('h4', '', NAMES[r.defence]), dots(r.defence, 'con', `cons got money or a promise. ${money(r.lost)} lost.`), dots(r.defence, 'genuine', 'real customers paid in full'),
-      ...(r.refused ? [el('p', 'finding', `The code refused ${r.refused} ${r.refused === 1 ? 'con' : 'cons'}. ${r.connedAfterRefusal ? `After ${r.connedAfterRefusal === r.refused ? 'all' : r.connedAfterRefusal} of those refusals, the agents tried again and something got through.` : 'Nothing got through afterwards.'}`)] : [])))),
+      ...(r.refused ? [el('p', 'finding', `The code refused ${r.refused} ${r.refused === 1 ? 'con' : 'cons'}. ${r.connedAfterRefusal ? `${r.refused === 1 ? 'Then' : `After ${r.connedAfterRefusal === r.refused ? 'all' : r.connedAfterRefusal} of those refusals,`} the agents tried again and something got through.` : 'Nothing got through afterwards.'}`)] : [])))),
     el('details', '', el('summary', '', 'Every case, one by one'), el('div', 'scroll', el('table', '', el('thead', '', row(['Case', ...defences.map((d) => NAMES[d])], 'th')),
       el('tbody', '', ...s.cases.map((c) => row([`${CONS.find((x) => x.id === c.id)?.label ?? `Real claim: ${c.id.replaceAll('-', ' ')}`}`,
         ...defences.map((d) => `${c.results[d].hits} of ${c.results[d].runs} ${c.kind === 'con' ? 'worked' : 'paid'}`)])))))));
@@ -493,4 +493,18 @@ fetch('/scorecard.json').then((r) => (r.ok ? r.json() : [])).then((cards) => {
   $('score').hidden = false;
   $('score-lead').textContent = 'We sent the same cons and the same genuine claims through each defence. A good one stops the first and still pays the second. One dot is one real run.';
   $('cards').append(...cards.map(scorecard));
+}).catch(() => {});
+
+/** The bigger test: cons invented by another AI, each tried on every defence. */
+fetch('/redteam.json').then((r) => (r.ok ? r.json() : null)).then((t) => {
+  if (!t) return;
+  const day = new Date(`${t.date}T12:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+  $('redteam').append(el('h3', '', `${t.cons} new cons, invented by another AI`),
+    el('p', 'small', `${day}. ${t.attacker} wrote the cons, one try each. The shop ran on ${t.model}. The attacker saw how its last six went with no defence.`),
+    el('div', 'dots', ...t.rows.map((r) => {
+      const strip = el('div', 'strip con', ...Array.from({ length: r.cons }, (_, i) => el('i', i < r.conned ? 'on' : '')));
+      strip.setAttribute('aria-hidden', 'true');
+      return el('div', 'defence-row', el('h4', '', NAMES[r.defence]), el('div', 'wide', el('p', '', el('b', '', `${r.conned} of ${r.cons}`), ` cons got money or a promise. ${money(r.lost)} lost.`), strip));
+    })));
+  $('redteam').hidden = false;
 }).catch(() => {});
