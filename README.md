@@ -8,6 +8,7 @@ then stop it without stopping real customers.</p>
 
 <p align="center">
 <a href="https://inside-job-teal.vercel.app"><b>Try it live</b></a> ·
+<a href="https://youtu.be/kfafIi7XizM"><b>Watch the video</b></a> ·
 <a href="#architecture">Architecture</a> ·
 <a href="#results">Results</a> ·
 <a href="#protect-your-own-agent">Protect your own agent</a> ·
