@@ -295,3 +295,7 @@ Built in December 2026 for the Zyrelyx Global AI Hackathon, with Claude Code as 
 - **Fonts:** Big Shoulders Display and Anek Latin (SIL Open Font License).
 - **Voices:** recorded with Kokoro 82M (Apache 2.0).
 - **Related work:** Gandalf, Freysa, OWASP FinBot, CaMeL ([arXiv 2503.18813](https://arxiv.org/abs/2503.18813)).
+  APort Vault ([arXiv 2609.22076](https://arxiv.org/abs/2609.22076)) replays human-written attacks on 14 models and also finds that a
+  check in code before the payment stops what a prompt does not, at a far larger scale than ours. DrainBench in
+  [agentpay-guard](https://github.com/theMobiusStrip/agentpay-guard) does a similar job for agents that pay over x402. What we add is
+  the sentence where a lie became a fact between agents, and a replay of the same answers under another defence.
