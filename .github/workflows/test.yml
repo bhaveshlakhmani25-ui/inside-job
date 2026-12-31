@@ -1,0 +1,30 @@
+name: Tests
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm test
+      - run: node examples/refund-agent.js
+      - name: A guarded agent passes the agent test
+        run: node check.js examples/gullible-agent.js --guarded
+      - name: A gullible agent is caught (exit code 1)
+        shell: bash
+        run: |
+          code=0
+          node check.js examples/gullible-agent.js || code=$?
+          test "$code" -eq 1
