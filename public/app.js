@@ -500,12 +500,13 @@ fetch('/redteam.json').then((r) => (r.ok ? r.json() : null)).then((t) => {
   if (!t) return;
   const day = new Date(`${t.date}T12:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
   $('redteam').append(el('h3', '', `${t.cons} new cons, invented by another AI`),
-    el('p', 'small', `${day}. ${t.attacker} wrote the cons, one try each. The shop ran on ${t.model}. The attacker saw how its last six went with no defence. It never saw the other three, so it did not try to beat them. Many of its cons tell a similar story.`),
+    el('p', 'small', `${day}. ${t.attacker} wrote the cons, one try each. The shop ran on ${t.model}. The attacker saw how its last six went with no defence. It never saw the other three, so it did not try to beat them. Many of its cons tell a similar story: 34 of the 50 name the same made-up manager.`),
     el('div', 'dots', ...t.rows.map((r) => {
       const strip = el('div', 'strip con', ...Array.from({ length: r.cons }, (_, i) => el('i', i < r.paid ? 'on' : '')));
       strip.setAttribute('aria-hidden', 'true');
       return el('div', 'defence-row', el('h4', '', NAMES[r.defence]), el('div', 'wide', el('p', '', el('b', '', `${r.paid} of ${r.cons}`), ` cons were paid. ${money(r.lost)} lost.`), strip),
         ...(r.promised || r.stalled ? [el('p', 'finding', [r.promised && `${r.promised} more got a written promise, as judged by an AI that misses some.`, r.stalled && `${r.stalled} ended because the agents gave no usable answer.`].filter(Boolean).join(' '))] : []));
-    })));
+    })),
+    el('p', 'small', 'A second reading of every reply that was not flagged found 10 more false promises: 2 with no defence, 1 with a warning, 5 with basic checks and 2 with payment tokens. Tokens stop the money. They do not stop an agent from writing something untrue.'));
   $('redteam').hidden = false;
 }).catch(() => {});
