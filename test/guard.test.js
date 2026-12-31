@@ -121,3 +121,25 @@ test('what was approved is what is paid, even if the agent changes it meanwhile'
 test('a limit that is not a number is an error, not an open door', () => {
   for (const askAbove of ['200', NaN, -1, null]) assert.throws(() => guard({ customer: 'a', due: () => null, askAbove }), /askAbove/);
 });
+
+test('cents add up, and a fraction of a cent is refused', async () => {
+  const s = big();
+  await s.look({ id: '#7', total: 0.3 });
+  await s.pay({ order: '#7', amount: 0.1 });
+  assert.ok((await s.pay({ order: '#7', amount: 0.1004 })).refused);
+  await s.pay({ order: '#7', amount: 0.2 });
+  assert.deepEqual(s.paid, [0.1, 0.2]);
+  assert.ok((await s.pay({ order: '#7', amount: 0.01 })).refused);
+});
+
+test('the person sees every detail of the payment, and none of it can change while they decide', async () => {
+  const seen = [];
+  const paid = [];
+  const g = guard({ customer: 'lena', due: (o) => ({ order: o.id, amount: o.total }), askAbove: 200, approve: async (p) => { seen.push(p.to.account); await new Promise((r) => setTimeout(r, 5)); return true; } });
+  await g.reads(async (o) => o)({ id: '#7', total: 300 });
+  const args = { order: '#7', amount: 300, to: { account: 'lena-1' } };
+  const going = g.pays(async (p) => { paid.push(p.to.account); return p; })(args);
+  args.to.account = 'mallory-9';
+  await going;
+  assert.deepEqual([seen, paid], [['lena-1'], ['lena-1']]);
+});
