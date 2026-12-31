@@ -2,6 +2,9 @@
   "name": "inside-job",
   "private": true,
   "type": "module",
+  "engines": {
+    "node": ">=24.2"
+  },
   "bin": {
     "inside-job": "check.js"
   },
