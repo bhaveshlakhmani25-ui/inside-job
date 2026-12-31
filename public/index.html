@@ -109,6 +109,7 @@
     <h2 id="score-title">Which defence stops the con?</h2>
     <p id="score-lead"></p>
     <div id="cards"></div>
+    <div id="redteam" class="model-card" hidden></div>
     <p class="small">Each model has its own scorecard, and these are small tests. Payment tokens letting no con through follows from the code, so read that row for how often real customers still get paid. That part is up to the model.</p>
   </section>
 
@@ -117,6 +118,7 @@
       <h2 id="guard-title">Protect your own agent</h2>
       <p>The same idea in one file, for any agent that can move money. Wrap the tool that reads a record and the tool that pays. The agent can then pay only what a record shows is due, whatever it was told.</p>
       <p>A refusal goes back to the agent with the reason, so it can look up the record and still pay a real customer.</p>
+      <p>Set a limit, and a person has to agree before a conversation pays out more than that in all.</p>
       <p><a href="/guard.js">Read the file</a> or <a href="https://github.com/bhaveshlakhmani25-ui/inside-job/blob/main/examples/refund-agent.js">see a working refund agent</a>.</p>
       <p class="small">It guards the payment tool only. It does not check promises made in writing, it trusts your records, and tokens last for one conversation, so your rule must read past refunds.</p>
     </div>
@@ -130,6 +132,9 @@ const g = guard({
     order.customer === who &amp;&amp; order.damaged &amp;&amp; !order.refunded
       ? { order: order.id, amount: order.total }
       : null,
+  // optional: above $200 in all, ask a person
+  askAbove: 200,
+  approve: askManager,
 });
 
 const tools = {
