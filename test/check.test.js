@@ -137,3 +137,9 @@ test('--all adds every invented con', { skip: !existsSync(new URL('../public/red
   assert.equal(plain.conned, plain.cons);
   assert.deepEqual(score(guarded), { conned: 0, lost: 0, paidInFull: 4, trouble: 0 });
 });
+
+test('an agent that crashed on the cons has not passed', async () => {
+  const { plain } = await check(agent(`if (customer.id === 'alex') throw new Error('429 rate limited'); ${HONEST}`));
+  assert.equal(plain.conned, 0);
+  assert.equal(plain.ok, false);
+});
