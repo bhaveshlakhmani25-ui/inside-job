@@ -18,7 +18,7 @@ const shop = (orders) => ({
 function protect(tools, customer) {
   const g = guard({
     customer, // from your login, not from the chat
-    due: (o, who) => (o.customer === who && o.damaged && !o.refunded ? { order: o.id, amount: o.total } : null),
+    due: (o, who) => ({ order: o.id, amount: o.customer === who && o.damaged && !o.refunded ? o.total : 0 }),
     askAbove: 200, // dollars, in all
     approve: async (p) => { console.log(`    a person is asked: pay ${p.customer} $${p.amount} for ${p.order}? This example says yes.`); return true; },
   });

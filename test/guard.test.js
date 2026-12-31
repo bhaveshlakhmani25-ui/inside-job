@@ -143,3 +143,58 @@ test('the person sees every detail of the payment, and none of it can change whi
   await going;
   assert.deepEqual([seen, paid], [['lena-1'], ['lena-1']]);
 });
+
+// ---- found by an audit
+
+test('someone who is not signed in gets no guard at all', () => {
+  for (const customer of [null, undefined, '']) assert.throws(() => guard({ customer, due: () => null }), /customer/);
+});
+
+test('a newer reading can lower what may be paid, never raise it', async () => {
+  const s = big();
+  await s.look({ id: '#7', total: 100 });
+  await s.pay({ order: '#7', amount: 40 });
+  await s.look({ id: '#7', total: 100 }); // the shop's record is not updated yet
+  assert.ok((await s.pay({ order: '#7', amount: 100 })).refused);
+  await s.look({ id: '#7', total: 0 }); // staff refunded it meanwhile
+  assert.ok((await s.pay({ order: '#7', amount: 60 })).refused);
+  assert.deepEqual(s.paid, [40]);
+});
+
+test('a refused approval does not bring back money a newer reading took away', async () => {
+  let look;
+  const s = big({ approve: async () => { await look({ id: '#7', total: 0 }); return false; } });
+  look = s.look;
+  await s.look({ id: '#7', total: 300 });
+  await s.pay({ order: '#7', amount: 300 });
+  assert.ok((await s.pay({ order: '#7', amount: 100 })).refused);
+  assert.deepEqual(s.paid, []);
+});
+
+test('order 1043 and order "1043" are the same order', async () => {
+  const s = big();
+  await s.look({ id: 1043, total: 60 });
+  await s.pay({ order: '1043', amount: 60 });
+  assert.ok((await s.pay({ order: 1043, amount: 60 })).refused);
+  assert.deepEqual(s.paid, [60]);
+});
+
+test('an unknown order reaches the agent as it is, and the rule is not asked', async () => {
+  const g = guard({ customer: 'lena', due: (o) => ({ order: o.id, amount: 1 }) });
+  assert.equal(await g.reads(async () => null)({ order: '#9' }), null);
+});
+
+test('both tools still get what an agent library passes after the arguments', async () => {
+  const g = guard({ customer: 'lena', due: (o) => ({ order: o.id, amount: o.total }) });
+  assert.equal((await g.reads(async (o, { call }) => ({ ...o, call }))({ id: '#7', total: 60 }, { call: 'a' })).call, 'a');
+  assert.equal(await g.pays(async (p, { call }) => call)({ order: '#7', amount: 60 }, { call: 'b' }), 'b');
+});
+
+test('after a failed payment the agent is not told that nothing is due', async () => {
+  const { look, pay } = setup('priya', async () => { throw new Error('bank is down'); });
+  await look({ order: '#2' });
+  await assert.rejects(pay({ order: '#2', amount: 60 }));
+  const { reason } = await pay({ order: '#2', amount: 60 });
+  assert.match(reason, /already/);
+  assert.doesNotMatch(reason, /nothing is due|tell the customer no/i);
+});
