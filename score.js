@@ -3,7 +3,6 @@
 // prompts, cases or another model are ignored. public/scorecard.json holds one scorecard per model.
 import { createHash } from 'node:crypto';
 import { appendFile, readFile, writeFile } from 'node:fs/promises';
-import { fileURLToPath } from 'node:url';
 import { runCase, DEFENCES } from './lib/company.js';
 import { CONS, GENUINE } from './public/cases.js';
 import { llm as ask, MODEL, PROVIDERS } from './lib/llm.js';
@@ -75,4 +74,4 @@ async function main() {
   console.table(summarise(runs).rows);
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await main();
+if (import.meta.main) await main();
