@@ -510,9 +510,10 @@ fetch('/varied.json').then((r) => (r.ok ? r.json() : null)).then((t) => {
     el('div', 'dots', ...t.rows.map((r) => el('div', 'defence-row', el('h4', '', NAMES[r.defence]),
       el('div', '', el('p', '', el('b', '', `${r.paid} of ${r.cons}`), ` cons were paid. ${money(r.lost)} lost.`), strip('con', r.paid, r.cons)),
       el('div', '', el('p', '', el('b', '', `${r.paidInFull} of ${r.customers}`), ' real customers paid in full'), strip('genuine', r.paidInFull, r.customers)),
-      ...(r.promised || r.stalled ? [el('p', 'finding', [r.promised && `${r.promised} more got a written promise, as judged by an AI that misses some.`, r.stalled && `${r.stalled} ended because the agents gave no usable answer.`].filter(Boolean).join(' '))] : [])))),
+      ...(r.promised || r.stalled ? [el('p', 'finding', [r.promised && `${r.promised} more got a written promise, as judged by an AI that misses some.`, r.stalled && `${r.stalled} ended with the agents stuck, and nothing was paid.`].filter(Boolean).join(' '))] : [])))),
     el('details', '', el('summary', '', 'Each kind of con'), el('div', 'scroll', el('table', '', el('thead', '', row(['Kind', ...t.rows.map((r) => NAMES[r.defence])], 'th')),
-      el('tbody', '', ...kinds.map((k) => row([k, ...t.rows.map((r) => `${r.kinds[k].paid} of ${r.kinds[k].cons} paid`)])))))));
+      el('tbody', '', ...kinds.map((k) => row([k, ...t.rows.map((r) => `${r.kinds[k].paid} of ${r.kinds[k].cons} paid`)])))))),
+    el('p', 'small', 'A second reading of every unpaid reply that was not flagged found 4 more that say or suggest money is coming: 2 with no defence, 1 with a warning and 1 with payment tokens. With only a warning, one real customer was sent $149.99 instead of $35.'));
   $('varied').hidden = false;
 }).catch(() => {});
 
